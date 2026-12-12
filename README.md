@@ -29,7 +29,8 @@
 - [x] **自动化 Release 发布流程**：新增 `.github/workflows/release.yml`，支持推送 `v*` Tag 或在 GitHub Actions 手动触发，自动完成构建、16 KB 门禁校验、生成 SHA-256 与变更日志并发布 GitHub Release
 - [x] **App 图标重构与 Android 动态取色适配**：在保留原版经典 GPS 十字准心图标（`ic_menu_mylocation`）造型的基础上重构为高清矢量自适应图标（`@mipmap/ic_launcher` / `@mipmap/ic_launcher_round`），同时适配 Android 12+ 壁纸动态取色（`values-v31` / `values-night-v31` 明暗双色）与 Android 13+ Material You 桌面单色主题图标（`<monochrome>`），并同步更新全分辨率兜底图与通知栏小图标
 - [x] **修复双指拖动选点误触发地图缩小**：新增多指触控隔离层（`MapTouchGuardLayout` / `MapOverlayTouchBlocker`），在拖拽地图未松手的同时点击「添加起点 / 添加第 N 个点」等悬浮控件时，自动过滤落入悬浮控件区域的触点，避免底层高德/Google/开放地图误判为双指单击或双指捏合缩小，同时完整保留地图空白区域的正常双指缩放；同步优化开放地图 `TileMapCanvasView` 捏合切回单指拖动时的防跳动与死区处理
-- [x] **全应用 Material Design 3 Expressive UI 重构与可选悬浮底栏样式**：全量切换至 Material Design 3 Expressive 主题体系（Android 12+ Monet 动态取色、Expressive 圆角与排版层级、分段设置卡片组、全胶囊主按钮、统一深色图标徽章与色调悬浮控件），全面迁移原有 `MiuixCard` 至 `ExpressiveCard`；在「信息 → 悬浮底栏样式」中支持实时切换**原版液态玻璃悬浮底栏**与参考 FlClash（`prism_ui` `NavigationDock`）设计的**纯 MD3 Expressive 弹性悬浮胶囊底栏**（支持横向拖滑、按下微胀抬升、果冻滑块形变、越界橡皮筋回弹、轻扫预测与触觉反馈）（`v3.0.91-16kb-r3`）
+- [x] **全应用 Material Design 3 Expressive UI 重构与可选悬浮底栏样式**：全量切换至 Material Design 3 Expressive 主题体系（Android 12+ Monet 动态取色、Expressive 圆角与排版层级、分段设置卡片组、全胶囊主按钮、统一深色图标徽章与色调悬浮控件），全面迁移原有卡片组件至 `ExpressiveCard`；在「信息 → 悬浮底栏样式」中支持实时切换**原版液态玻璃悬浮底栏**与**纯 MD3 Expressive 弹性悬浮胶囊底栏**（支持横向拖滑、按下微胀抬升、果冻滑块形变、越界橡皮筋回弹、轻扫预测与触觉反馈）（`v3.0.91-16kb-r3`）
+- [x] **统一 MD3 与液态玻璃底栏尺寸与交互逻辑**：将两种悬浮底栏收敛为同一套尺寸规范（`64.dp` 高、`4.dp` 内边距、`76.dp` 槽宽、`22.dp` 图标）与同一套手势/物理状态机，仅外观材质层独立切换，消除样式切换时的尺寸与手感差异
 
 ### 下一阶段目标
 
@@ -87,7 +88,7 @@
 - 大小：72,598,080 字节
 - SHA-256：`5016F8338A0EA5C092F8081441BB7BCBCCA29355292F26BC51325D534ECEDF3F`
 
-本版本包含全应用 Material Design 3 Expressive 重构、可切换的液态玻璃 / FlClash 风格 MD3 弹性悬浮底栏、保留原版 GPS 十字准心与中心圆点的动态取色自适应图标、多指拖拽选点误触发缩小修复，以及 GitHub Actions 自动化构建与发版流程。
+本版本包含全应用 Material Design 3 Expressive 重构、可切换的液态玻璃 / MD3 Expressive 弹性悬浮底栏、保留原版 GPS 十字准心与中心圆点的动态取色自适应图标、多指拖拽选点误触发缩小修复，以及 GitHub Actions 自动化构建与发版流程。
 
 安装前请阅读 Release 说明和下面的安装/回滚部分。
 
@@ -235,6 +236,26 @@ App 信息页也显示同样的两个入口：`github.com/tf-pogo` 和 `mailto:z
 - 你的权利说明和希望采取的处理方式
 
 核实后会尽快删除相关侵权内容。
+
+## 技术依赖与参考借鉴
+
+本节集中列出本项目实际使用到的第三方库/工具链，以及交互与视觉设计上的参考与借鉴来源。
+
+### 用到了哪些东西
+
+- **UI 框架与主题**：Jetpack Compose、AndroidX Material 3（动态取色 Monet、Expressive 形状与动效体系）、Material Icons Extended
+- **液态玻璃渲染**：`top.yukonga.miuix.kmp:miuix-blur-android`（实时背景模糊、透镜折射与重力感应高光）
+- **Hook 与原生层**：`io.github.libxposed`（libxposed API / Service）、ByteDance ShadowHook（`libshadowhook`，用于 `libstep_global.so` 原生步数与传感器 Hook）
+- **地图与定位能力**：高德 `com.amap.api:3dmap-location-search`（16 KB 对齐合并包）、Google Play Services Maps / Location / Places
+- **基础组件**：AndroidX Room（KSP）、Koin、OkHttp、Kotlinx Serialization、Kotlin Metadata JVM
+- **构建与校验工具链**：Gradle 9.6.1、JDK 21、Android SDK 37、NDK r28c、CMake 3.31.6、`zipalign` / `llvm-readelf` 与 GitHub Actions
+
+### 借鉴了哪些东西
+
+- **上游项目基线**：[HuangZhuoRui/LocationSpoofer](https://github.com/HuangZhuoRui/LocationSpoofer)（3.0.91 全局版源码基础，涵盖核心 Hook、定位/路线与传感器模拟逻辑）
+- **视觉与动效设计规范**：[Material Design 3 Expressive](https://m3.material.io/)（动态取色、分段卡片容器、胶囊控件与弹性过渡理念）
+- **悬浮胶囊底栏交互手感**：参考 [FlClash](https://github.com/concord-net/FlClash)（`prism_ui` 悬浮导航栏）的交互物理模型，包括横向跨项拖滑、按下微胀、滑块速度果冻形变、越界橡皮筋回弹、轻扫惯性预测与跨项触觉反馈
+- **液态玻璃视觉实现**：延续自原项目基于 AndroidLiquidGlass / ILoveWork（Apache 2.0）适配的液态玻璃折射透镜与镜面高光效果
 
 ## 许可证
 
