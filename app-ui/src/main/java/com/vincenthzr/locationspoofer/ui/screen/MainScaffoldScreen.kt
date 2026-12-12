@@ -16,28 +16,23 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.BottomBarStyle
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
-import com.vincenthzr.locationspoofer.ui.components.ExpressiveFloatingBottomBar
 import com.vincenthzr.locationspoofer.ui.components.ExpressiveNavTab
+import com.vincenthzr.locationspoofer.ui.components.UnifiedFloatingBottomBar
 import com.vincenthzr.locationspoofer.ui.components.map.LocalMapOverlayTouchBlocker
 import com.vincenthzr.locationspoofer.ui.components.map.MapOverlayTouchBlocker
 import com.vincenthzr.locationspoofer.ui.components.map.excludeFromMapTouch
-import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
-import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBarItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
-import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
@@ -136,59 +131,17 @@ fun MainScaffoldScreen(
                         val navTabs = BottomTab.values().map { tab ->
                             ExpressiveNavTab(icon = tab.icon, label = tab.getLabel())
                         }
-                        when (uiState.bottomBarStyle) {
-                            BottomBarStyle.MATERIAL_EXPRESSIVE -> {
-                                ExpressiveFloatingBottomBar(
-                                    tabs = navTabs,
-                                    selectedIndex = selectedTab,
-                                    onSelected = selectPage
-                                )
+                        UnifiedFloatingBottomBar(
+                            tabs = navTabs,
+                            selectedIndex = selectedTab,
+                            onSelected = selectPage,
+                            style = uiState.bottomBarStyle,
+                            backdrop = if (uiState.bottomBarStyle == BottomBarStyle.LIQUID_GLASS) {
+                                backdrop
+                            } else {
+                                null
                             }
-
-                            BottomBarStyle.LIQUID_GLASS -> {
-                                AndroidFloatingBottomBar(
-                                    selectedIndex = { selectedTab },
-                                    onSelected = selectPage,
-                                    backdrop = backdrop,
-                                    tabsCount = pageCount
-                                ) {
-                                    BottomTab.values().forEachIndexed { index, tab ->
-                                        val isSelected = selectedTab == index
-                                        FloatingBottomBarItem(
-                                            modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                                            onClick = { selectPage(index) }
-                                        ) {
-                                            val label = tab.getLabel()
-                                            Icon(
-                                                imageVector = tab.icon,
-                                                contentDescription = label,
-                                                tint = if (isSelected) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface.copy(
-                                                        alpha = if (isDark) 0.68f else 0.72f
-                                                    )
-                                                },
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface.copy(
-                                                        alpha = if (isDark) 0.68f else 0.72f
-                                                    )
-                                                },
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        )
                     }
                 }
             }
