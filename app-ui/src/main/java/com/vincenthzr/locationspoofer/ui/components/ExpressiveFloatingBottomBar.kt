@@ -38,7 +38,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -628,7 +627,7 @@ private fun MaterialExpressiveBottomBarSkin(
         .compositeOver(lensBaseBg)
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. MD3 悬浮胶囊底座
+        // 1. MD3 悬浮胶囊底座（纯色调层级 + 细描边，无外部阴影）
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -637,16 +636,10 @@ private fun MaterialExpressiveBottomBarSkin(
                     scaleX = transforms.barScaleX
                     scaleY = transforms.barScaleY
                 }
-                .shadow(
-                    elevation = 12.dp,
-                    shape = pillShape,
-                    ambientColor = Color.Black.copy(alpha = 0.22f),
-                    spotColor = Color.Black.copy(alpha = 0.32f)
-                )
                 .background(barBg, pillShape)
                 .border(
                     width = 0.75.dp,
-                    color = scheme.outlineVariant.copy(alpha = 0.32f),
+                    color = scheme.outlineVariant.copy(alpha = 0.45f),
                     shape = pillShape
                 )
         )
@@ -686,24 +679,4 @@ private fun MaterialExpressiveBottomBarSkin(
             tabsRow()
         }
     }
-}
-
-/**
- * 兼容入口：直接以 MD3 Expressive 外观渲染统一悬浮底栏。
- */
-@Composable
-fun ExpressiveFloatingBottomBar(
-    tabs: List<ExpressiveNavTab>,
-    selectedIndex: Int,
-    onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    UnifiedFloatingBottomBar(
-        tabs = tabs,
-        selectedIndex = selectedIndex,
-        onSelected = onSelected,
-        style = BottomBarStyle.MATERIAL_EXPRESSIVE,
-        backdrop = null,
-        modifier = modifier
-    )
 }

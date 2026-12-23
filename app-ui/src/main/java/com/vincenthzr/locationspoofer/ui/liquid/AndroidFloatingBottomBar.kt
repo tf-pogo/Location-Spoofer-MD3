@@ -158,7 +158,8 @@ fun LiquidGlassBottomBarSkin(
     val accentColor = MaterialTheme.colorScheme.primary
     val surfaceContainer = MaterialTheme.colorScheme.surfaceContainerHigh
 
-    val hasBackdrop = isBlurEnabled && backdrop != null
+    val activeBackdrop = if (isBlurEnabled) backdrop else null
+    val hasBackdrop = activeBackdrop != null
     val containerColor = if (hasBackdrop) {
         if (isInDark) Color(0xFF151515).copy(alpha = 0.52f) else Color.White.copy(alpha = 0.58f)
     } else {
@@ -166,11 +167,7 @@ fun LiquidGlassBottomBarSkin(
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
-    val combinedBackdrop = if (backdrop != null) {
-        rememberCombinedBackdrop(backdrop, tabsBackdrop)
-    } else {
-        null
-    }
+    val combinedBackdrop = activeBackdrop?.let { rememberCombinedBackdrop(it, tabsBackdrop) }
 
     val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
     val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
@@ -206,9 +203,9 @@ fun LiquidGlassBottomBarSkin(
                     }
                 )
                 .then(
-                    if (hasBackdrop && backdrop != null) {
+                    if (activeBackdrop != null) {
                         Modifier.drawBackdrop(
-                            backdrop = backdrop,
+                            backdrop = activeBackdrop,
                             shape = { pillShape },
                             effects = {
                                 vibrancy()
@@ -245,7 +242,7 @@ fun LiquidGlassBottomBarSkin(
         }
 
         // 2. 隐藏的强调色折射源层（供透镜胶囊放大折射）
-        if (hasBackdrop && backdrop != null) {
+        if (activeBackdrop != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -256,7 +253,7 @@ fun LiquidGlassBottomBarSkin(
                         translationX = transforms.barTranslationX
                     }
                     .drawBackdrop(
-                        backdrop = backdrop,
+                        backdrop = activeBackdrop,
                         shape = { pillShape },
                         effects = {
                             vibrancy()
@@ -293,7 +290,7 @@ fun LiquidGlassBottomBarSkin(
                 .padding(FloatingBottomBarMetrics.InnerPadding),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (hasBackdrop && combinedBackdrop != null) {
+            if (combinedBackdrop != null) {
                 Box(
                     modifier = Modifier
                         .graphicsLayer {

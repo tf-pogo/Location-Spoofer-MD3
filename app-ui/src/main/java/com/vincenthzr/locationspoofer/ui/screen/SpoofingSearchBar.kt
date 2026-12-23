@@ -112,11 +112,11 @@ fun HomeSearchBar(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.97f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 5.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 3.dp,
         border = BorderStroke(
             width = 0.75.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
     ) {
         Row(

@@ -28,11 +28,11 @@ fun MapControlButton(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
         contentColor = MaterialTheme.colorScheme.primary,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 3.dp,
         border = BorderStroke(
             width = 0.75.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
     ) {
         Box(

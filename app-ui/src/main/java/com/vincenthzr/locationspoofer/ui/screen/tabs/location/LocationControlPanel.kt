@@ -178,12 +178,6 @@ fun LocationControlPanel(
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .height(52.dp)
-                            .shadow(
-                                elevation = 6.dp,
-                                shape = RoundedCornerShape(26.dp),
-                                ambientColor = Color.Black.copy(alpha = 0.08f),
-                                spotColor = errorColor.copy(alpha = 0.25f)
-                            )
                             .clip(RoundedCornerShape(26.dp))
                             .background(errorContainer.copy(alpha = 0.95f))
                             .noRippleClickable(onClick = onStopSpoofing),
@@ -227,7 +221,7 @@ fun LocationControlPanel(
                         shape = androidx.compose.foundation.shape.CircleShape,
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 5.dp
+                        shadowElevation = 0.dp
                     ) {
                         Row(
                             modifier = Modifier
@@ -278,8 +272,12 @@ fun LocationControlPanel(
                     .then(dragGestureModifier),
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 6.dp,
-                tonalElevation = 2.dp
+                shadowElevation = 0.dp,
+                tonalElevation = 2.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
             ) {
                 Column(
                     modifier = Modifier

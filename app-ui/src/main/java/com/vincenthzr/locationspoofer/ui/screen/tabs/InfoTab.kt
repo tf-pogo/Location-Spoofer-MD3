@@ -231,11 +231,6 @@ fun InfoTab(
                     Box(
                         modifier = Modifier
                             .size(76.dp)
-                            .shadow(
-                                elevation = 4.dp,
-                                shape = CircleShape,
-                                clip = false
-                            )
                             .clip(CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
