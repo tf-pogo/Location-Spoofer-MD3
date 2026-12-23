@@ -38,7 +38,8 @@ class ConfigMotionSink(
         stopAtDestination: Boolean,
         lateralDeviation: Boolean,
         lateralSeed: Long,
-        skipRamp: Boolean
+        skipRamp: Boolean,
+        targetDistanceM: Double
     ) {
         val routeArray = JSONArray().apply { points.forEach { put(JSONObject().put("lat", it.lat).put("lng", it.lng)) } }
         locationRepository.patchConfig(cadenceSpeedOverride = preset.speedMs) { json ->
@@ -54,6 +55,7 @@ class ConfigMotionSink(
             json.put("start_timestamp", startTimestamp)
             json.put("route_distance_offset", distanceOffset)
             json.put("stop_at_destination", stopAtDestination)
+            json.put("route_target_distance_m", targetDistanceM)
             // 平滑路线：横向偏移开关 + 种子（Xposed 端 RouteEngine 按同一公式读这两个字段）
             json.put("route_lateral_deviation", lateralDeviation)
             json.put("route_lateral_seed", lateralSeed)

@@ -6,6 +6,7 @@ import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.utils.AltitudeModel
 import com.vincenthzr.locationspoofer.vendor.VendorScheme
 import com.vincenthzr.locationspoofer.utils.MotionRealism
+import com.vincenthzr.locationspoofer.utils.PlaygroundTrackSpec
 
 enum class WifiLoadStatus { IDLE, LOADING, DONE }
 
@@ -45,6 +46,21 @@ enum class RouteRunMode {
 
     /** 循环模式：按路线自动来回移动 */
     LOOP
+}
+
+/** 路线停止条件模式 */
+enum class RouteStopMode {
+    /** 无限循环 / 往复 */
+    UNLIMITED,
+
+    /** 按圈数停下（支持整数圈与小数圈） */
+    BY_LAPS,
+
+    /** 按目标总距离（米）停下 */
+    BY_DISTANCE,
+
+    /** 单程到达终点后停下 */
+    SINGLE_PASS
 }
 
 sealed interface GaitRecordingState {
@@ -125,6 +141,28 @@ data class AppState(
     /** 到达终点后是否停下（默认关 = 闭环正向循环 / 开放折返；开启则平滑减速停在终点，
      *  定位保持在终点模拟定点，直到关闭模拟定位。适合单程跑；多圈跑保持默认即可） */
     val stopAtDestination: Boolean = false,
+    /** 路线停止条件模式（无限循环 / 按圈数 / 按目标距离 / 单程终点） */
+    val routeStopMode: RouteStopMode = RouteStopMode.UNLIMITED,
+    /** 目标圈数（支持小数圈如 2.5 圈） */
+    val routeTargetLaps: Double = 5.0,
+    /** 目标总距离（米，如 2000m / 3000m） */
+    val routeTargetDistanceM: Double = 2000.0,
+    /** 跑动方向：false = 逆时针（默认标准田径场方向），true = 顺时针 */
+    val routeClockwise: Boolean = false,
+    /** 是否正处于「操场跑道预设」地图精调模式 */
+    val isEditingPlaygroundTrack: Boolean = false,
+    /** 操场精调模式下：拖动地图是否同步平移跑道中心 */
+    val playgroundFollowMapPan: Boolean = true,
+    /** 当前编辑或上次保存的操场跑道参数 */
+    val playgroundTrackSpec: PlaygroundTrackSpec? = null,
+    /** 当前路线模拟累计已行进距离（米） */
+    val routeTraveledDistanceM: Double = 0.0,
+    /** 当前路线模拟生效的目标总距离（米，<=0 表示无上限） */
+    val routeActiveTargetDistanceM: Double = 0.0,
+    /** 当前路线单圈/单程长度（米） */
+    val routeLapDistanceM: Double = 0.0,
+    /** 已到达目标圈数/距离，正原地静止保持定位等待结算 */
+    val routeHoldingAtFinish: Boolean = false,
     /** 平滑路线：位置围绕路线做 ±1.8m 自然摆动（起终点仍精确落在路线上） */
     val routeLateralDeviation: Boolean = true,
     /** 是否正在向地图API请求真实路线 */

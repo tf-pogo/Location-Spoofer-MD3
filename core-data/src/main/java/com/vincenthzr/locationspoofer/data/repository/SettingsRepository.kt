@@ -80,6 +80,12 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.bottomBarStyle = value
     }
 
+    fun getLastPlaygroundTrackJson(): String = settingsManager.lastPlaygroundTrackJson
+
+    fun setLastPlaygroundTrackJson(value: String) {
+        settingsManager.lastPlaygroundTrackJson = value
+    }
+
     fun getRootSolution(): String = settingsManager.rootSolution
 
     fun setRootSolution(value: String) {

@@ -97,13 +97,14 @@ class LocationRepository(
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
         isAutoCadence: Boolean = true,
-        enableGlobalNativeSteps: Boolean = true
+        enableGlobalNativeSteps: Boolean = true,
+        routeTargetDistanceM: Double = 0.0
     ) = physicalRouteRecorder.withSimulationStart {
         startSpoofingUnchecked(
             context, lat, lng, simMode, simBearing, startTime, routePoints, isRouteMode,
             appCoordinateSystems, wifiJson, cellJson, bluetoothJson, mockWifi, mockCell,
             mockBluetooth, enableJitter, speedMs, stopAtDestination, enableStepSimulation,
-            stepCadenceSpm, isAutoCadence, enableGlobalNativeSteps
+            stepCadenceSpm, isAutoCadence, enableGlobalNativeSteps, routeTargetDistanceM
         )
     }
 
@@ -134,7 +135,8 @@ class LocationRepository(
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
         isAutoCadence: Boolean = true,
-        enableGlobalNativeSteps: Boolean = true
+        enableGlobalNativeSteps: Boolean = true,
+        routeTargetDistanceM: Double = 0.0
     ) {
         SpoofingState.isActive = true
         SpoofingState.latitude = lat
@@ -183,7 +185,9 @@ class LocationRepository(
             stopAtDestination,
             enableStepSimulation,
             stepCadenceSpm,
-            isAutoCadence
+            isAutoCadence,
+            enableGlobalNativeSteps,
+            routeTargetDistanceM
         )
 
         spoofingServiceController.startForeground(context, lat, lng)
@@ -278,7 +282,8 @@ class LocationRepository(
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
         isAutoCadence: Boolean = true,
-        enableGlobalNativeSteps: Boolean = true
+        enableGlobalNativeSteps: Boolean = true,
+        routeTargetDistanceM: Double = 0.0
     ) {
         SpoofingState.latitude = lat
         SpoofingState.longitude = lng

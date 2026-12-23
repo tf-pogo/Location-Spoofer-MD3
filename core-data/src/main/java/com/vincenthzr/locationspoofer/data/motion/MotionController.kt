@@ -52,7 +52,8 @@ class MotionController(
             stopAtDestination: Boolean,
             lateralDeviation: Boolean = false,
             lateralSeed: Long = 0L,
-            skipRamp: Boolean = false
+            skipRamp: Boolean = false,
+            targetDistanceM: Double = 0.0
         )
         suspend fun saveRoute(name: String, points: List<RoutePoint>)
     }
@@ -88,8 +89,14 @@ class MotionController(
         val recordedDistanceM: Double = 0.0,
         /** 录制已结束、等待命名保存的路线 */
         val hasPendingRecording: Boolean = false,
-        /** 自动路线已到达终点（仅 stopAtDestination 时置位一次），界面据此切回定点模拟 */
-        val routeArrived: Boolean = false
+        /** 自动路线已到达终点/目标圈数（仅 stopAtDestination 或 targetDistanceM > 0 时置位一次），界面据此切回原地静止定点模拟 */
+        val routeArrived: Boolean = false,
+        /** 路线模拟当前累计已行进距离（米） */
+        val traveledDistanceM: Double = 0.0,
+        /** 路线模拟目标总距离（米），<= 0 表示无限循环或单程 */
+        val targetDistanceM: Double = 0.0,
+        /** 当前路线单圈/单程总长度（米） */
+        val lapDistanceM: Double = 0.0
     ) {
         val active: Boolean get() = mode != Mode.IDLE
         /** 路线自动播放或走回暂停点期间，摇杆不响应 */
@@ -105,6 +112,7 @@ class MotionController(
     // ---- 路线会话
     private var path: RoutePath? = null
     private var stopAtDestination = false
+    private var targetDistanceM = 0.0
     private var routeStartTs = 0L
     private var routeOffset = 0.0
     // 3.0.78：本次写配置是否跳过起步渐变。只有「运行中调速」置 true；首次开始与暂停恢复保持 false。
@@ -166,12 +174,14 @@ class MotionController(
         startTimestamp: Long,
         startPaused: Boolean = false,
         lateralDeviation: Boolean = false,
-        lateralSeed: Long = 0L
+        lateralSeed: Long = 0L,
+        targetDistanceM: Double = 0.0
     ) {
         val routePath = RoutePath(points.map { LatLng(it.lat, it.lng) })
         if (!routePath.isValid) return
         path = routePath
         this.stopAtDestination = stopAtDestination
+        this.targetDistanceM = targetDistanceM.coerceAtLeast(0.0)
         routeStartTs = startTimestamp
         routeOffset = 0.0
         // 3.0.79：新路线一定从静止起步，必须保留起步渐变
@@ -196,7 +206,10 @@ class MotionController(
                 paused = startPaused,
                 returning = false,
                 preset = preset,
-                routeArrived = false
+                routeArrived = false,
+                traveledDistanceM = 0.0,
+                targetDistanceM = this.targetDistanceM,
+                lapDistanceM = routePath.totalDistance
             )
         }
         ensureTicking()
@@ -244,10 +257,12 @@ class MotionController(
         val now = clock()
         // 减速区内暂停：用减速映射后的已走距离（与当前显示位置一致），
         // 否则恢复时会按原始距离瞬间向前跳
+        val effectiveStop = stopAtDestination || targetDistanceM > 0.0
+        val stopDistance = if (targetDistanceM > 0.0) targetDistanceM else routePath.totalDistance
         val traveled = RouteMotion.decelTraveled(
-            traveledAt(now), routePath.totalDistance, stopAtDestination, s.preset.speedMs
+            traveledAt(now), stopDistance, effectiveStop, s.preset.speedMs
         )
-        val pos = routePath.positionAt(traveled, stopAtDestination)
+        val pos = routePath.positionAt(traveled, effectiveStop, targetDistanceM)
         pauseDistance = traveled
         pausePoint = LatLng(pos.lat, pos.lng)
         joyIntensity = 0f
@@ -314,6 +329,7 @@ class MotionController(
     private fun clearRoute() {
         path = null
         routeOffset = 0.0
+        targetDistanceM = 0.0
         pausePoint = null
         // 3.0.79：会话结束必须复位，避免把「调速时跳过渐变」的意图泄漏给下一条路线
         skipRampOnWrite = false
@@ -357,22 +373,27 @@ class MotionController(
                 val routePath = path ?: return
                 val elapsed = (now - routeStartTs).coerceAtLeast(0L) / 1000.0
                 val total = routePath.totalDistance
+                val effectiveStop = stopAtDestination || targetDistanceM > 0.0
+                val stopDistance = if (targetDistanceM > 0.0) targetDistanceM else total
                 // 与 Xposed 端一致：按 v/a 起步渐变 + 按 v²/(2b) 终点减速 + 横向偏移，配速曲线连续无红线
                 val traveledRaw = traveledAt(now)
-                val traveled = RouteMotion.decelTraveled(traveledRaw, total, stopAtDestination, s.preset.speedMs)
-                val pos = routePath.positionAt(traveled, stopAtDestination)
+                val traveled = RouteMotion.decelTraveled(traveledRaw, stopDistance, effectiveStop, s.preset.speedMs)
+                val pos = routePath.positionAt(traveled, effectiveStop, targetDistanceM)
                 val latLng = if (lateralEnabled && !pos.arrived) {
-                    RouteMotion.applyLateral(pos.lat, pos.lng, pos.bearing.toDouble(), lateralSeed, traveled, total)
+                    RouteMotion.applyLateral(pos.lat, pos.lng, pos.bearing.toDouble(), lateralSeed, traveled, stopDistance)
                 } else {
                     LatLng(pos.lat, pos.lng)
                 }
                 val speed = if (pos.arrived) 0.0 else
                     realism(routeStartTs).speedRamped(s.preset.speedMs, elapsed) *
-                        RouteMotion.decelSpeedFactor(traveledRaw, total, stopAtDestination, s.preset.speedMs)
+                        RouteMotion.decelSpeedFactor(traveledRaw, stopDistance, effectiveStop, s.preset.speedMs)
                 _state.update {
                     it.copy(
                         lat = latLng.lat, lng = latLng.lng, bearing = pos.bearing, speedMs = speed,
-                        routeArrived = it.routeArrived || (pos.arrived && stopAtDestination)
+                        traveledDistanceM = traveled,
+                        targetDistanceM = targetDistanceM,
+                        lapDistanceM = total,
+                        routeArrived = it.routeArrived || (pos.arrived && effectiveStop)
                     )
                 }
             }
@@ -449,7 +470,13 @@ class MotionController(
         val lateral = lateralEnabled
         val seed = lateralSeed
         val skipRamp = skipRampOnWrite
-        enqueueWrite { sink.writeRoute(s.lat, s.lng, s.bearing, s.preset, points, start, offset, stop, lateral, seed, skipRamp) }
+        val targetDist = targetDistanceM
+        enqueueWrite {
+            sink.writeRoute(
+                s.lat, s.lng, s.bearing, s.preset, points, start, offset, stop,
+                lateral, seed, skipRamp, targetDist
+            )
+        }
     }
 
     private fun enqueueWrite(block: suspend () -> Unit) {

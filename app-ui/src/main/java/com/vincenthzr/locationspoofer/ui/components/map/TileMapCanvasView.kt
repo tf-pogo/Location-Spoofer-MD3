@@ -455,6 +455,8 @@ class TileMapCanvasView(context: Context) : View(context) {
         return Pair(lat, lng)
     }
 
+    fun screenToLatLng(sx: Float, sy: Float): Pair<Double, Double> = screenToGeo(sx, sy)
+
     private fun screenToGeo(sx: Float, sy: Float): Pair<Double, Double> {
         val center = project(centerLat, centerLng, zoom)
         val wx = center.first + (sx - width / 2.0)

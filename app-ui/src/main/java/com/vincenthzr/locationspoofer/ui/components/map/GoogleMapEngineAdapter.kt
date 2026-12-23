@@ -175,6 +175,13 @@ class GMapControllerImpl(
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
 
+    override fun screenToLatLng(xPx: Float, yPx: Float): Pair<Double, Double>? = runCatching {
+        val pt = map.projection.fromScreenLocation(
+            android.graphics.Point(kotlin.math.round(xPx).toInt(), kotlin.math.round(yPx).toInt())
+        )
+        wgs84ToGcj02(pt.latitude, pt.longitude)
+    }.getOrNull()
+
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
 

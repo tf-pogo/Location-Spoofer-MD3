@@ -177,28 +177,63 @@ class RoutePath(val points: List<LatLng>) {
     val isClosedLoop: Boolean = points.size >= 2 && GeoMath.distance(points.first(), points.last()) <= 5.0
     val isValid: Boolean get() = smoothed.size >= 2 && totalDistance > 0.0
 
-    fun positionAt(distanceTraveled: Double, stopAtDestination: Boolean): Position {
+    fun positionAt(
+        distanceTraveled: Double,
+        stopAtDestination: Boolean,
+        targetDistanceM: Double = 0.0
+    ): Position {
         require(isValid) { "route needs at least two distinct points" }
         val traveled = distanceTraveled.coerceAtLeast(0.0)
+        val hasTarget = targetDistanceM > 0.0
+        val effectiveStop = stopAtDestination || hasTarget
+        val stopDistance = if (hasTarget) targetDistanceM else totalDistance
 
-        if (stopAtDestination && traveled >= totalDistance) {
-            val last = smoothed.last()
-            return Position(
-                last.lat, last.lng,
-                GeoMath.bearing(smoothed[smoothed.size - 2], last),
-                arrived = true,
-                segment = smoothed.size - 2
-            )
+        if (effectiveStop && traveled >= stopDistance) {
+            if (!hasTarget) {
+                val last = smoothed.last()
+                return Position(
+                    last.lat, last.lng,
+                    GeoMath.bearing(smoothed[smoothed.size - 2], last),
+                    arrived = true,
+                    segment = smoothed.size - 2
+                )
+            }
+            return evaluateAlong(stopDistance, arrived = true)
         }
 
+        return evaluateAlong(traveled, arrived = false)
+    }
+
+    private fun evaluateAlong(distance: Double, arrived: Boolean): Position {
         val forward: Boolean
         val along: Double
         if (isClosedLoop) {
             forward = true
-            along = traveled % totalDistance
+            val rem = distance % totalDistance
+            val atLapBoundary = arrived && distance > 0.0 && (rem <= 1e-6 || (totalDistance - rem) <= 1e-6)
+            if (atLapBoundary) {
+                val last = smoothed.last()
+                return Position(
+                    last.lat, last.lng,
+                    GeoMath.bearing(smoothed[smoothed.size - 2], last),
+                    arrived = true,
+                    segment = smoothed.size - 2
+                )
+            }
+            along = rem
         } else {
             val cycle = totalDistance * 2
-            val inCycle = traveled % cycle
+            val inCycle = distance % cycle
+            val atEndBoundary = arrived && distance > 0.0 && kotlin.math.abs(inCycle - totalDistance) <= 1e-6
+            if (atEndBoundary) {
+                val last = smoothed.last()
+                return Position(
+                    last.lat, last.lng,
+                    GeoMath.bearing(smoothed[smoothed.size - 2], last),
+                    arrived = true,
+                    segment = smoothed.size - 2
+                )
+            }
             forward = inCycle <= totalDistance
             along = if (forward) inCycle else cycle - inCycle
         }
@@ -214,7 +249,7 @@ class RoutePath(val points: List<LatLng>) {
             from.lat + (to.lat - from.lat) * ratio,
             from.lng + (to.lng - from.lng) * ratio,
             bearing,
-            arrived = false,
+            arrived = arrived,
             segment = seg
         )
     }

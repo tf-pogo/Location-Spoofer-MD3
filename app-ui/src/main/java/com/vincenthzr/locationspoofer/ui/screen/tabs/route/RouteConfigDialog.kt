@@ -29,7 +29,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
+import com.vincenthzr.locationspoofer.data.model.RouteStopMode
 import com.vincenthzr.locationspoofer.data.model.SimMode
+import com.vincenthzr.locationspoofer.utils.CoordinateUtils
+import com.vincenthzr.locationspoofer.utils.RoutePath
+import androidx.compose.foundation.shape.CircleShape
 import com.vincenthzr.locationspoofer.ui.screen.AltitudeSettingsCard
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.utils.STEP_NATIVE_MODE_OFF
@@ -47,6 +51,10 @@ fun RouteConfigDialog(
     onCustomSpeedChange: (Double) -> Unit = {},
     onUseRealRouteChange: (Boolean) -> Unit = {},
     onStopAtDestinationChange: (Boolean) -> Unit = {},
+    onRouteClockwiseChange: (Boolean) -> Unit = {},
+    onRouteStopModeChange: (RouteStopMode) -> Unit = {},
+    onRouteTargetLapsChange: (Double) -> Unit = {},
+    onRouteTargetDistanceChange: (Double) -> Unit = {},
     onRouteLateralDeviationChange: (Boolean) -> Unit = {},
     onEnableStepSimulationChange: (Boolean) -> Unit = {},
     onStepCadenceChange: (Int) -> Unit = {},
@@ -139,6 +147,37 @@ fun RouteConfigDialog(
                                 icon = Icons.Rounded.SportsEsports,
                                 isSelected = uiState.routeRunMode == RouteRunMode.MANUAL,
                                 onClick = { onRunModeChange(RouteRunMode.MANUAL) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    // 跑动方向选择（逆时针 / 顺时针）
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.route_direction_title),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            RouteSelectionCard(
+                                title = stringResource(R.string.route_direction_ccw),
+                                subtitle = stringResource(R.string.route_direction_ccw_desc),
+                                icon = Icons.Rounded.RotateLeft,
+                                isSelected = !uiState.routeClockwise,
+                                onClick = { onRouteClockwiseChange(false) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            RouteSelectionCard(
+                                title = stringResource(R.string.route_direction_cw),
+                                subtitle = stringResource(R.string.route_direction_cw_desc),
+                                icon = Icons.Rounded.RotateRight,
+                                isSelected = uiState.routeClockwise,
+                                onClick = { onRouteClockwiseChange(true) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -649,40 +688,235 @@ fun RouteConfigDialog(
                         }
                     }
 
-                    // 到达终点后停下开关
+                    // 到达停下条件（无限循环 / 按圈数含小数圈 / 按目标距离 / 单程终点；到达后原地静止保持定位）
+                    val singleLapM = remember(uiState.routePoints) {
+                        if (uiState.routePoints.size >= 2) {
+                            val rp = RoutePath(uiState.routePoints.map { CoordinateUtils.LatLng(it.lat, it.lng) })
+                            if (rp.isValid) rp.totalDistance else 400.0
+                        } else 400.0
+                    }
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.route_stop_condition_title),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    RouteStopMode.UNLIMITED to stringResource(R.string.route_stop_mode_unlimited),
+                                    RouteStopMode.BY_LAPS to stringResource(R.string.route_stop_mode_laps),
+                                    RouteStopMode.BY_DISTANCE to stringResource(R.string.route_stop_mode_distance),
+                                    RouteStopMode.SINGLE_PASS to stringResource(R.string.route_stop_mode_single)
+                                ).forEach { (mode, label) ->
+                                    val selected = uiState.routeStopMode == mode
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                onRouteStopModeChange(mode)
+                                                onStopAtDestinationChange(mode == RouteStopMode.SINGLE_PASS)
+                                            }
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (uiState.routeStopMode == RouteStopMode.BY_LAPS) {
+                                var lapsText by remember(uiState.routeTargetLaps) {
+                                    mutableStateOf(
+                                        if (uiState.routeTargetLaps % 1.0 == 0.0) {
+                                            uiState.routeTargetLaps.toInt().toString()
+                                        } else {
+                                            String.format(Locale.US, "%.1f", uiState.routeTargetLaps)
+                                        }
+                                    )
+                                }
+                                val totalMetersEst = (uiState.routeTargetLaps * singleLapM).toInt()
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.route_target_laps_label),
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.route_target_distance_equiv, totalMetersEst.toString()),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        listOf(2.0, 2.5, 5.0, 8.0, 10.0).forEach { presetLaps ->
+                                            val isSelected = kotlin.math.abs(uiState.routeTargetLaps - presetLaps) < 0.05
+                                            val txt = if (presetLaps % 1.0 == 0.0) "${presetLaps.toInt()}" else "$presetLaps"
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(CircleShape)
+                                                    .clickable { onRouteTargetLapsChange(presetLaps) }
+                                            ) {
+                                                Text(
+                                                    text = "$txt${stringResource(R.string.route_target_laps_unit)}",
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(vertical = 6.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = { onRouteTargetLapsChange((uiState.routeTargetLaps - 0.5).coerceAtLeast(0.5)) },
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(38.dp)
+                                        ) { Text("-0.5", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+
+                                        OutlinedTextField(
+                                            value = lapsText,
+                                            onValueChange = { raw ->
+                                                lapsText = raw
+                                                raw.toDoubleOrNull()?.let { v ->
+                                                    if (v >= 0.5) onRouteTargetLapsChange(v)
+                                                }
+                                            },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            suffix = { Text(stringResource(R.string.route_target_laps_unit), fontSize = 12.sp) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f)
+                                        )
+
+                                        FilledTonalButton(
+                                            onClick = { onRouteTargetLapsChange((uiState.routeTargetLaps + 0.5).coerceAtMost(200.0)) },
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(38.dp)
+                                        ) { Text("+0.5", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                                    }
+                                }
+                            } else if (uiState.routeStopMode == RouteStopMode.BY_DISTANCE) {
+                                var distText by remember(uiState.routeTargetDistanceM) {
+                                    mutableStateOf(uiState.routeTargetDistanceM.toInt().toString())
+                                }
+                                val equivLaps = if (singleLapM > 1.0) uiState.routeTargetDistanceM / singleLapM else 0.0
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.route_target_distance_label),
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.route_target_laps_equiv, equivLaps),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        listOf(800.0, 1000.0, 2000.0, 3000.0, 5000.0).forEach { presetM ->
+                                            val isSelected = kotlin.math.abs(uiState.routeTargetDistanceM - presetM) < 1.0
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(CircleShape)
+                                                    .clickable { onRouteTargetDistanceChange(presetM) }
+                                            ) {
+                                                Text(
+                                                    text = "${presetM.toInt()}m",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.padding(vertical = 6.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    OutlinedTextField(
+                                        value = distText,
+                                        onValueChange = { raw ->
+                                            distText = raw
+                                            raw.toDoubleOrNull()?.let { v ->
+                                                if (v >= 100.0) onRouteTargetDistanceChange(v)
+                                            }
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        suffix = { Text("m", fontSize = 12.sp) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+
+                            if (uiState.routeStopMode != RouteStopMode.UNLIMITED) {
                                 Text(
-                                    stringResource(R.string.stop_at_destination_title),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    if (uiState.stopAtDestination) stringResource(R.string.stop_at_destination_desc_on) else stringResource(R.string.stop_at_destination_desc_off),
-                                    fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                    text = stringResource(R.string.route_stop_hold_hint),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 15.sp
                                 )
                             }
-                            Switch(
-                                checked = uiState.stopAtDestination,
-                                onCheckedChange = onStopAtDestinationChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
-                            )
                         }
                     }
 

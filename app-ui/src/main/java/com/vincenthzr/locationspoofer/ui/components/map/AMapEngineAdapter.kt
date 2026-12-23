@@ -146,6 +146,13 @@ class AMapControllerImpl(
     override val cameraTargetLat: Double? get() = map.cameraPosition?.target?.latitude
     override val cameraTargetLng: Double? get() = map.cameraPosition?.target?.longitude
 
+    override fun screenToLatLng(xPx: Float, yPx: Float): Pair<Double, Double>? = runCatching {
+        val pt = map.projection?.fromScreenLocation(
+            android.graphics.Point(kotlin.math.round(xPx).toInt(), kotlin.math.round(yPx).toInt())
+        ) ?: return@runCatching null
+        Pair(pt.latitude, pt.longitude)
+    }.getOrNull()
+
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
 

@@ -106,6 +106,11 @@ class SettingsManager(context: Context) {
         get() = prefs.getString("bottom_bar_style", "LIQUID_GLASS") ?: "LIQUID_GLASS"
         set(value) = prefs.edit().putString("bottom_bar_style", value).apply()
 
+    /** 上一次精调好的操场预设参数 JSON，便于下次打开操场预设直接回到原位置 */
+    var lastPlaygroundTrackJson: String
+        get() = prefs.getString("last_playground_track_json", "") ?: ""
+        set(value) = prefs.edit().putString("last_playground_track_json", value).apply()
+
     var lastSpoofedLat: String
         get() = prefs.getString("last_spoofed_lat", "0") ?: "0"
         set(value) = prefs.edit().putString("last_spoofed_lat", value).apply()

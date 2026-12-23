@@ -12,7 +12,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,10 +70,17 @@ import com.vincenthzr.locationspoofer.viewmodel.setAltitude
 import com.vincenthzr.locationspoofer.viewmodel.setAltitudeVariation
 import com.vincenthzr.locationspoofer.viewmodel.ManageDataViewModel
 import com.vincenthzr.locationspoofer.viewmodel.addRoutePoint
+import com.vincenthzr.locationspoofer.viewmodel.applyPlaygroundTrackPreset
+import com.vincenthzr.locationspoofer.viewmodel.cancelPlaygroundTrackEditor
 import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.finishSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
+import com.vincenthzr.locationspoofer.viewmodel.movePlaygroundTrackTo
+import com.vincenthzr.locationspoofer.viewmodel.nudgePlaygroundTrack
+import com.vincenthzr.locationspoofer.viewmodel.openPlaygroundTrackEditor
 import com.vincenthzr.locationspoofer.viewmodel.performLocalSearch
+import com.vincenthzr.locationspoofer.viewmodel.persistPlaygroundTrackSpec
+import com.vincenthzr.locationspoofer.viewmodel.placePlaygroundStartAt
 import com.vincenthzr.locationspoofer.viewmodel.restartSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.setCustomSpeedMs
 import com.vincenthzr.locationspoofer.viewmodel.setEnableGlobalNativeSteps
@@ -74,8 +89,13 @@ import com.vincenthzr.locationspoofer.viewmodel.setIsAutoCadence
 import com.vincenthzr.locationspoofer.viewmodel.setLiveSpeed
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
+import com.vincenthzr.locationspoofer.viewmodel.setPlaygroundFollowMapPan
+import com.vincenthzr.locationspoofer.viewmodel.setRouteClockwise
 import com.vincenthzr.locationspoofer.viewmodel.setRouteRunMode
 import com.vincenthzr.locationspoofer.viewmodel.setRouteSimMode
+import com.vincenthzr.locationspoofer.viewmodel.setRouteStopMode
+import com.vincenthzr.locationspoofer.viewmodel.setRouteTargetDistanceM
+import com.vincenthzr.locationspoofer.viewmodel.setRouteTargetLaps
 import com.vincenthzr.locationspoofer.viewmodel.setSatelliteCount
 import com.vincenthzr.locationspoofer.viewmodel.setSearchMode
 import com.vincenthzr.locationspoofer.viewmodel.setStepCadenceSpm
@@ -91,7 +111,11 @@ import com.vincenthzr.locationspoofer.viewmodel.toggleEnableJitter
 import com.vincenthzr.locationspoofer.viewmodel.toggleMockBluetooth
 import com.vincenthzr.locationspoofer.viewmodel.toggleMockCell
 import com.vincenthzr.locationspoofer.viewmodel.toggleMockWifi
+import com.vincenthzr.locationspoofer.viewmodel.transformPlaygroundTrack
 import com.vincenthzr.locationspoofer.viewmodel.undoLastRoutePoint
+import com.vincenthzr.locationspoofer.viewmodel.updatePlaygroundTrackSpec
+import com.vincenthzr.locationspoofer.utils.CoordinateUtils
+import com.vincenthzr.locationspoofer.utils.GeoMath
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -173,6 +197,10 @@ fun RouteTab(
         keyboardController?.hide()
     }
 
+    BackHandler(enabled = uiState.isEditingPlaygroundTrack && !isSearchActive && !showSearchResults) {
+        viewModel.cancelPlaygroundTrackEditor()
+    }
+
     val density = LocalDensity.current
     val bottomActionHeightDp = with(density) { bottomActionHeightPx.toDp() }
 
@@ -202,28 +230,44 @@ fun RouteTab(
                 8f
             )
         }
-        routePoints.forEachIndexed { idx, p ->
-            val type = when {
-                idx == 0 -> MarkerType.GREEN
-                idx == routePoints.lastIndex && routePoints.size > 1 -> MarkerType.RED
-                else -> MarkerType.DEFAULT
-            }
-            if (uiState.useRealRoute && uiState.routePlanStage == RoutePlanStage.RUNNING && type == MarkerType.DEFAULT) {
-                return@forEachIndexed
-            }
-            val startBadge = context.getString(R.string.route_start_badge)
-            val endBadge = context.getString(R.string.route_end_badge)
-            val label = when (type) {
-                MarkerType.GREEN -> startBadge
-                MarkerType.RED -> endBadge
-                else -> "${idx + 1}"
-            }
+        val isDenseClosedLoop = routePoints.size > 20 &&
+            GeoMath.distance(
+                CoordinateUtils.LatLng(routePoints.first().lat, routePoints.first().lng),
+                CoordinateUtils.LatLng(routePoints.last().lat, routePoints.last().lng)
+            ) <= 5.0
+
+        if (isDenseClosedLoop) {
+            val start = routePoints.first()
             map.addMarker(
-                p.lat,
-                p.lng,
-                if (type == MarkerType.RED && uiState.useRealRoute && uiState.routePlanStage == RoutePlanStage.RUNNING) endBadge else label,
-                type
+                start.lat,
+                start.lng,
+                context.getString(R.string.route_start_badge),
+                MarkerType.GREEN
             )
+        } else {
+            routePoints.forEachIndexed { idx, p ->
+                val type = when {
+                    idx == 0 -> MarkerType.GREEN
+                    idx == routePoints.lastIndex && routePoints.size > 1 -> MarkerType.RED
+                    else -> MarkerType.DEFAULT
+                }
+                if (uiState.useRealRoute && uiState.routePlanStage == RoutePlanStage.RUNNING && type == MarkerType.DEFAULT) {
+                    return@forEachIndexed
+                }
+                val startBadge = context.getString(R.string.route_start_badge)
+                val endBadge = context.getString(R.string.route_end_badge)
+                val label = when (type) {
+                    MarkerType.GREEN -> startBadge
+                    MarkerType.RED -> endBadge
+                    else -> "${idx + 1}"
+                }
+                map.addMarker(
+                    p.lat,
+                    p.lng,
+                    if (type == MarkerType.RED && uiState.useRealRoute && uiState.routePlanStage == RoutePlanStage.RUNNING) endBadge else label,
+                    type
+                )
+            }
         }
 
         if (uiState.isSpoofingActive) {
@@ -311,6 +355,96 @@ fun RouteTab(
                 .onGloballyPositioned { searchBounds = it.boundsInRoot() }
 
             Box(modifier = Modifier.fillMaxSize()) {
+                // 操场「调跑道」手势透明层：单指点击放置起点，单/双指拖动移位，双指捏合放大缩小与旋转
+                if (uiState.isEditingPlaygroundTrack && uiState.playgroundFollowMapPan && !isRunning && !searchActive) {
+                    val currentMap by rememberUpdatedState(mapController)
+                    val haptic = LocalHapticFeedback.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .excludeFromMapTouch("route_playground_gesture_layer")
+                            .pointerInput(Unit) {
+                                val touchSlop = viewConfiguration.touchSlop
+                                awaitEachGesture {
+                                    val firstDown = awaitFirstDown(requireUnconsumed = false)
+                                    firstDown.consume()
+                                    var maxPointers = 1
+                                    var totalPan = Offset.Zero
+                                    var isTransforming = false
+                                    var lastTapPos = firstDown.position
+                                    var didModify = false
+
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Main)
+                                        val activeChanges = event.changes.filter { it.pressed }
+                                        if (activeChanges.isEmpty()) {
+                                            event.changes.firstOrNull()?.let { lastTapPos = it.position }
+                                            if (!isTransforming && maxPointers == 1) {
+                                                currentMap?.screenToLatLng(lastTapPos.x, lastTapPos.y)?.let { (tapLat, tapLng) ->
+                                                    viewModel.placePlaygroundStartAt(tapLat, tapLng)
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                }
+                                            } else if (didModify) {
+                                                viewModel.persistPlaygroundTrackSpec()
+                                            }
+                                            break
+                                        }
+
+                                        if (activeChanges.size > maxPointers) {
+                                            maxPointers = activeChanges.size
+                                        }
+
+                                        val pan = event.calculatePan()
+                                        val zoom = event.calculateZoom()
+                                        val rotation = event.calculateRotation()
+                                        val centroid = event.calculateCentroid(useCurrent = true)
+
+                                        if (!isTransforming) {
+                                            totalPan += pan
+                                            if (maxPointers >= 2 ||
+                                                totalPan.getDistance() > touchSlop ||
+                                                kotlin.math.abs(zoom - 1f) > 0.02f ||
+                                                kotlin.math.abs(rotation) > 1.5f
+                                            ) {
+                                                isTransforming = true
+                                            }
+                                        }
+
+                                        if (isTransforming && centroid != Offset.Unspecified) {
+                                            val map = currentMap
+                                            var dLat = 0.0
+                                            var dLng = 0.0
+                                            if (map != null && (pan.x != 0f || pan.y != 0f)) {
+                                                val before = map.screenToLatLng(centroid.x - pan.x, centroid.y - pan.y)
+                                                val after = map.screenToLatLng(centroid.x, centroid.y)
+                                                if (before != null && after != null) {
+                                                    dLat = after.first - before.first
+                                                    dLng = after.second - before.second
+                                                }
+                                            }
+                                            val effectiveZoom = if (maxPointers >= 2) zoom.toDouble() else 1.0
+                                            val effectiveRot = if (maxPointers >= 2) rotation.toDouble() else 0.0
+                                            if (dLat != 0.0 || dLng != 0.0 ||
+                                                kotlin.math.abs(effectiveZoom - 1.0) > 1e-4 ||
+                                                kotlin.math.abs(effectiveRot) > 1e-3
+                                            ) {
+                                                viewModel.transformPlaygroundTrack(
+                                                    deltaLat = dLat,
+                                                    deltaLng = dLng,
+                                                    scaleFactor = effectiveZoom,
+                                                    deltaRotationDeg = effectiveRot
+                                                )
+                                                didModify = true
+                                            }
+                                        }
+
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                    )
+                }
+
                 // 搜索激活且显示联想结果时：点击外部遮罩退出联想列表
                 if (searchActive && showSearchResults) {
                     Box(
@@ -332,8 +466,8 @@ fun RouteTab(
                     )
                 }
 
-                // 中心瞄准十字准心（选点阶段显示，搜索激活时隐藏）
-                if ((stage == RoutePlanStage.SELECTING || stage == RoutePlanStage.IDLE) && !searchActive) {
+                // 中心瞄准十字准心（普通选点阶段显示；操场「移地图」模式显示轻量中心准心辅助对齐）
+                if ((stage == RoutePlanStage.SELECTING || stage == RoutePlanStage.IDLE) && !searchActive && !uiState.isEditingPlaygroundTrack) {
                     Icon(
                         Icons.Rounded.AddLocationAlt,
                         contentDescription = null,
@@ -343,6 +477,44 @@ fun RouteTab(
                             .size(36.dp)
                             .padding(bottom = 16.dp)
                     )
+                } else if (uiState.isEditingPlaygroundTrack && !uiState.playgroundFollowMapPan && !searchActive) {
+                    Icon(
+                        Icons.Rounded.GpsFixed,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(24.dp)
+                    )
+                }
+
+                // 操场编辑顶部轻量手势提示胶囊
+                if (uiState.isEditingPlaygroundTrack && !isRunning && !searchActive) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                            .excludeFromMapTouch("route_playground_hint"),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                        shadowElevation = 0.dp,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (uiState.playgroundFollowMapPan) R.string.playground_gesture_hint_track
+                                else R.string.playground_gesture_hint_map
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
                 }
 
                 if (isRunning && isManual) {
@@ -357,8 +529,8 @@ fun RouteTab(
                     )
                 }
 
-                // 顶部操作胶囊：包含路径点统计与撤销操作（MD3 Expressive 全胶囊）
-                if (routePoints.isNotEmpty() && (stage == RoutePlanStage.IDLE || stage == RoutePlanStage.SELECTING) && !searchActive) {
+                // 顶部操作胶囊：包含路径点统计与撤销操作（普通选点模式显示，操场精调模式隐藏）
+                if (routePoints.isNotEmpty() && (stage == RoutePlanStage.IDLE || stage == RoutePlanStage.SELECTING) && !searchActive && !uiState.isEditingPlaygroundTrack) {
                     Surface(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -368,8 +540,12 @@ fun RouteTab(
                             .animateContentSize(),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                        shadowElevation = 6.dp,
-                        tonalElevation = 3.dp
+                        shadowElevation = 0.dp,
+                        tonalElevation = 3.dp,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -449,6 +625,36 @@ fun RouteTab(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        if (!isRunning) {
+                            RouteControlButton(
+                                icon = Icons.Rounded.Stadium,
+                                highlighted = uiState.isEditingPlaygroundTrack,
+                                onClick = {
+                                    if (uiState.isEditingPlaygroundTrack) {
+                                        viewModel.cancelPlaygroundTrackEditor()
+                                    } else {
+                                        val fallbackLat = mapController?.cameraTargetLat
+                                            ?: uiState.latitudeInput.toDoubleOrNull()
+                                            ?: 39.9042
+                                        val fallbackLng = mapController?.cameraTargetLng
+                                            ?: uiState.longitudeInput.toDoubleOrNull()
+                                            ?: 116.4074
+                                        val (spec, restored) = viewModel.openPlaygroundTrackEditor(
+                                            fallbackLat = fallbackLat,
+                                            fallbackLng = fallbackLng
+                                        )
+                                        mapController?.animateCamera(spec.centerLat, spec.centerLng, 17.5f)
+                                        if (restored) {
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.playground_restored_toast),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            )
+                        }
                         RouteControlButton(
                             icon = Icons.Rounded.Layers,
                             onClick = { showMapTypeDialog = true }
@@ -468,7 +674,48 @@ fun RouteTab(
                     }
                 }
 
-                // 底部多状态操作面板
+                // 底部多状态操作面板（操场精调模式 vs 普通路线面板）
+                val activePlaygroundSpec = uiState.playgroundTrackSpec
+                if (uiState.isEditingPlaygroundTrack && activePlaygroundSpec != null && !isRunning) {
+                    PlaygroundTrackEditorPanel(
+                        spec = activePlaygroundSpec,
+                        followMapPan = uiState.playgroundFollowMapPan,
+                        onToggleFollowMapPan = viewModel::setPlaygroundFollowMapPan,
+                        onMoveToMapCenter = {
+                            val cLat = mapController?.cameraTargetLat ?: return@PlaygroundTrackEditorPanel
+                            val cLng = mapController?.cameraTargetLng ?: return@PlaygroundTrackEditorPanel
+                            viewModel.movePlaygroundTrackTo(cLat, cLng)
+                        },
+                        onSelectPreset = { newSpec ->
+                            viewModel.updatePlaygroundTrackSpec { newSpec }
+                        },
+                        onNudgeMeters = { dx, dy ->
+                            viewModel.nudgePlaygroundTrack(dx, dy)
+                        },
+                        onRotationChange = { deg ->
+                            viewModel.updatePlaygroundTrackSpec { it.copy(rotationDeg = deg) }
+                        },
+                        onStraightLengthChange = { len ->
+                            viewModel.updatePlaygroundTrackSpec { it.copy(straightLengthM = len) }
+                        },
+                        onCurveRadiusChange = { radius ->
+                            viewModel.updatePlaygroundTrackSpec { it.copy(curveRadiusM = radius) }
+                        },
+                        onStartFractionChange = { frac ->
+                            viewModel.updatePlaygroundTrackSpec { it.copy(startFraction = frac) }
+                        },
+                        onSaveRoute = { showSaveRouteDialog = true },
+                        onApply = { viewModel.applyPlaygroundTrackPreset() },
+                        onCancel = { viewModel.cancelPlaygroundTrackEditor() },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = bottomBarHeight + 6.dp, start = 14.dp, end = 14.dp)
+                            .excludeFromMapTouch("route_playground_panel")
+                            .onGloballyPositioned { coordinates ->
+                                bottomActionHeightPx = coordinates.size.height
+                            }
+                    )
+                } else {
                 RouteBottomPanel(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -526,6 +773,7 @@ fun RouteTab(
                         }
                     } else null
                 )
+                }
 
                 // 搜索激活时：顶部搜索栏与联想结果卡片
                 if (searchActive) {
@@ -635,6 +883,10 @@ fun RouteTab(
             onCustomSpeedChange = viewModel::setCustomSpeedMs,
             onUseRealRouteChange = viewModel::setUseRealRoute,
             onStopAtDestinationChange = viewModel::setStopAtDestination,
+            onRouteClockwiseChange = viewModel::setRouteClockwise,
+            onRouteStopModeChange = viewModel::setRouteStopMode,
+            onRouteTargetLapsChange = viewModel::setRouteTargetLaps,
+            onRouteTargetDistanceChange = viewModel::setRouteTargetDistanceM,
             onRouteLateralDeviationChange = viewModel::setRouteLateralDeviation,
             onEnableStepSimulationChange = viewModel::setEnableStepSimulation,
             onStepCadenceChange = viewModel::setStepCadenceSpm,

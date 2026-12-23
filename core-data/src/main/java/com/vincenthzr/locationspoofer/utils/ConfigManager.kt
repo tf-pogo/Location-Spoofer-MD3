@@ -81,7 +81,8 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
         enableStepSimulation: Boolean = true,
         stepCadenceSpm: Int = 165,
         isAutoCadence: Boolean = true,
-        enableGlobalNativeSteps: Boolean = true
+        enableGlobalNativeSteps: Boolean = true,
+        routeTargetDistanceM: Double = 0.0
     ): Boolean = withContext(Dispatchers.IO) {
         val routeArray = JSONArray()
         routePoints.forEach { p ->
@@ -102,6 +103,7 @@ class ConfigManager(private val context: Context, private val rootManager: RootM
             put("route_points", routeArray)
             put("is_route_mode", isRouteMode)
             put("stop_at_destination", stopAtDestination)
+            put("route_target_distance_m", routeTargetDistanceM)
             putEnvironment(this, wifiJson, cellJson, bluetoothJson)
             put("mock_wifi", mockWifi)
             put("mock_cell", mockCell)

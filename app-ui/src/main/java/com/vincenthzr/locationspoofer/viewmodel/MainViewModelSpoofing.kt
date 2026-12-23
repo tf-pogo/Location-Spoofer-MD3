@@ -142,7 +142,7 @@ internal fun MainViewModel.stopSpoofing() {
     viewModelScope.launch {
         locationRepository.stopSpoofing(context)
         _uiState.update {
-            it.copy(isSpoofingActive = false)
+            it.copy(isSpoofingActive = false, routeHoldingAtFinish = false)
         }
     }
 }

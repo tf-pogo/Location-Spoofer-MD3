@@ -62,13 +62,72 @@ fun RouteBottomPanel(
                 searchBar(Modifier.fillMaxWidth())
             }
 
+            // 跑满指定圈数/距离后原地静止保持定位提醒卡片（不瞬移，结算完一键停）
+            if (uiState.routeHoldingAtFinish && uiState.isSpoofingActive && stage != RoutePlanStage.RUNNING) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shadowElevation = 0.dp,
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 0.75.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.route_holding_finish_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.route_holding_finish_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                        Button(
+                            onClick = onStopRoute,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Icon(Icons.Rounded.StopCircle, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.stop_simulation),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.97f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = 6.dp,
-                tonalElevation = 3.dp
+                shadowElevation = 0.dp,
+                tonalElevation = 3.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
             ) {
                 Box(modifier = Modifier.padding(14.dp)) {
                     when (stage) {
@@ -237,12 +296,39 @@ fun RouteBottomPanel(
                                             .background(MaterialTheme.colorScheme.primary)
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = if (uiState.routeRunMode == RouteRunMode.MANUAL) stringResource(R.string.joystick_controlling_active) else stringResource(R.string.cruising_speed_format, uiState.routeSimMode.speedMs.toInt()),
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Column {
+                                        Text(
+                                            text = if (uiState.routeRunMode == RouteRunMode.MANUAL) stringResource(R.string.joystick_controlling_active) else stringResource(R.string.cruising_speed_format, uiState.routeSimMode.speedMs.toInt()),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (uiState.routeRunMode == RouteRunMode.LOOP && uiState.routeLapDistanceM > 1.0) {
+                                            val lapsDone = uiState.routeTraveledDistanceM / uiState.routeLapDistanceM
+                                            val progressText = if (uiState.routeActiveTargetDistanceM > 0.0) {
+                                                val targetLaps = uiState.routeActiveTargetDistanceM / uiState.routeLapDistanceM
+                                                stringResource(
+                                                    R.string.route_progress_target_format,
+                                                    lapsDone,
+                                                    targetLaps,
+                                                    uiState.routeTraveledDistanceM.toInt(),
+                                                    uiState.routeActiveTargetDistanceM.toInt()
+                                                )
+                                            } else {
+                                                stringResource(
+                                                    R.string.route_progress_open_format,
+                                                    lapsDone,
+                                                    uiState.routeTraveledDistanceM.toInt()
+                                                )
+                                            }
+                                            Text(
+                                                text = progressText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Button(

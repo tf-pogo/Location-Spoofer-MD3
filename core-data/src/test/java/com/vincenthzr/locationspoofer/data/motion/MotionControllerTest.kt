@@ -27,7 +27,7 @@ class MotionControllerTest {
         override suspend fun writeRoute(
             lat: Double, lng: Double, bearing: Float, preset: MotionController.SpeedPreset,
             points: List<RoutePoint>, startTimestamp: Long, distanceOffset: Double, stopAtDestination: Boolean,
-            lateralDeviation: Boolean, lateralSeed: Long
+            lateralDeviation: Boolean, lateralSeed: Long, skipRamp: Boolean, targetDistanceM: Double
         ) {
             routes += Route(distanceOffset, startTimestamp, preset)
         }

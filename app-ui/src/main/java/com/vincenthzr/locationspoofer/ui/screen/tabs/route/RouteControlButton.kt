@@ -20,19 +20,29 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun RouteControlButton(
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    highlighted: Boolean = false
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = Modifier.size(48.dp),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        contentColor = MaterialTheme.colorScheme.primary,
-        shadowElevation = 4.dp,
+        color = if (highlighted) {
+            scheme.primaryContainer
+        } else {
+            scheme.surfaceContainerHigh.copy(alpha = 0.96f)
+        },
+        contentColor = if (highlighted) scheme.onPrimaryContainer else scheme.primary,
+        shadowElevation = 0.dp,
         tonalElevation = 3.dp,
         border = BorderStroke(
             width = 0.75.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            color = if (highlighted) {
+                scheme.primary.copy(alpha = 0.45f)
+            } else {
+                scheme.outlineVariant.copy(alpha = 0.45f)
+            }
         )
     ) {
         Box(

@@ -45,6 +45,8 @@ interface AppMapController {
     fun moveCamera(lat: Double, lng: Double, zoom: Float? = null)
     val cameraTargetLat: Double?
     val cameraTargetLng: Double?
+    /** 将地图 View 内的屏幕像素坐标转换为地图经纬度（高德/开放为 GCJ-02，Google 适配层已统一转 GCJ-02）。 */
+    fun screenToLatLng(xPx: Float, yPx: Float): Pair<Double, Double>? = null
     fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit)
     fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit)
     fun disableUiControls()

@@ -91,9 +91,12 @@ object RouteEngine {
         // 暂停后继续时，路线从暂停处的累计距离接着走（start_timestamp 重置为继续的时刻）
         val offset = config.optDouble("route_distance_offset", 0.0).coerceAtLeast(0.0)
         val stopAtDest = config.optBoolean("stop_at_destination", false)
+        val targetDistanceM = config.optDouble("route_target_distance_m", 0.0).coerceAtLeast(0.0)
         val total = path.totalDistance
+        val effectiveStop = stopAtDest || targetDistanceM > 0.0
+        val stopDistance = if (targetDistanceM > 0.0) targetDistanceM else total
 
-        // 平滑路线：起步按 v/a 渐变加速 + 终点按制动距离 v²/(2b) 渐变减速（"到达后停下"模式），
+        // 平滑路线：起步按 v/a 渐变加速 + 终点按制动距离 v²/(2b) 渐变减速（"到达后停下"或"指定圈数/距离停下"模式），
         // 配速曲线全程连续，不再有起步全速/急停的配速红线。
         // 3.0.78：是否走起步渐变由 route_skip_ramp 显式决定，而不是靠 offset 猜：
         //   - 首次开始 / 暂停恢复 → false：仍走 rampUpFactor，从静止平滑起步（物理正确）
@@ -112,7 +115,7 @@ object RouteEngine {
         // 到一阶满足 speed≈d(distance)/dt，且跨进程一致（一阶近似误差<1%）。
         val pace = if (natural) {
             val nominalKm = (offset + baseTraveled) / 1000.0
-            val durSec = total / speed
+            val durSec = stopDistance / speed
             RouteMotion.paceEnvelope(
                 elapsedSec,
                 config.optLong("route_lateral_seed", rawStartTime),
@@ -121,8 +124,8 @@ object RouteEngine {
             )
         } else 1.0
         val traveledRaw = offset + baseTraveled * pace
-        val traveled = RouteMotion.decelTraveled(traveledRaw, total, stopAtDest, speed)
-        val pos = path.positionAt(traveled, stopAtDest)
+        val traveled = RouteMotion.decelTraveled(traveledRaw, stopDistance, effectiveStop, speed)
+        val pos = path.positionAt(traveled, effectiveStop, targetDistanceM)
 
         // 横向自然偏移（原版 3.0.18+ 的"平滑路线"）：位置围绕路线做平滑摆动，
         // 消除轨迹完美贴线的机器特征；起终点仍精确落在路线上。
@@ -132,7 +135,7 @@ object RouteEngine {
             RouteMotion.applyLateral(
                 pos.lat, pos.lng, pos.bearing.toDouble(),
                 config.optLong("route_lateral_seed", rawStartTime),
-                traveled, total
+                traveled, stopDistance
             )
         } else {
             LatLng(pos.lat, pos.lng)
@@ -146,7 +149,7 @@ object RouteEngine {
         }
         val currentSpeed = if (pos.arrived) 0f else (
             effectiveSpeed *
-                RouteMotion.decelSpeedFactor(traveledRaw, total, stopAtDest, speed) *
+                RouteMotion.decelSpeedFactor(traveledRaw, stopDistance, effectiveStop, speed) *
                 pace
             ).toFloat()
         // 3.0.72：上报的方位角叠加确定性摆动（低速摆大、高速摆小），几何仍用切线；

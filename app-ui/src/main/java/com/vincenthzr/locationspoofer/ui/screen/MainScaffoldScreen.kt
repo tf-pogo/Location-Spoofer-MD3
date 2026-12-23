@@ -36,6 +36,8 @@ import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
+import com.vincenthzr.locationspoofer.viewmodel.onPlaygroundMapCameraFinished
+import com.vincenthzr.locationspoofer.viewmodel.onPlaygroundMapCameraMoved
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
@@ -179,6 +181,8 @@ fun MainScaffoldScreen(
                                             lng
                                         )
                                     )
+                                } else if (currentSelectedTab == BottomTab.Route.ordinal) {
+                                    viewModel.onPlaygroundMapCameraFinished(lat, lng)
                                 }
                             }
                             controller.setOnCameraMoveListener { lat, lng ->
@@ -189,6 +193,8 @@ fun MainScaffoldScreen(
                                             lng
                                         )
                                     )
+                                } else if (currentSelectedTab == BottomTab.Route.ordinal) {
+                                    viewModel.onPlaygroundMapCameraMoved(lat, lng)
                                 }
                             }
                         }

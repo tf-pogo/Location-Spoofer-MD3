@@ -8,9 +8,14 @@ import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.RouteRunMode
+import com.vincenthzr.locationspoofer.data.model.RouteStopMode
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
 import com.vincenthzr.locationspoofer.data.model.SimMode
 import com.vincenthzr.locationspoofer.data.state.SpoofingState
+import com.vincenthzr.locationspoofer.utils.CoordinateUtils
+import com.vincenthzr.locationspoofer.utils.PlaygroundTrackGeometry
+import com.vincenthzr.locationspoofer.utils.PlaygroundTrackSpec
+import com.vincenthzr.locationspoofer.utils.RoutePath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -24,6 +29,189 @@ import kotlinx.coroutines.withContext
 
 /** 无缝切入阈值：当前模拟点距路线起点超过该距离（米）时拼接接近段，小于则直接从起点开始 */
 private const val SEAMLESS_APPROACH_MIN_M = 25.0
+
+internal fun encodePlaygroundTrackSpec(spec: PlaygroundTrackSpec): String {
+    val s = spec.sanitized()
+    return org.json.JSONObject().apply {
+        put("centerLat", s.centerLat)
+        put("centerLng", s.centerLng)
+        put("rotationDeg", s.rotationDeg)
+        put("straightLengthM", s.straightLengthM)
+        put("curveRadiusM", s.curveRadiusM)
+        put("startFraction", s.startFraction)
+    }.toString()
+}
+
+internal fun decodePlaygroundTrackSpec(json: String?): PlaygroundTrackSpec? {
+    if (json.isNullOrBlank()) return null
+    return runCatching {
+        val obj = org.json.JSONObject(json)
+        if (!obj.has("centerLat") || !obj.has("centerLng")) return null
+        PlaygroundTrackSpec(
+            centerLat = obj.getDouble("centerLat"),
+            centerLng = obj.getDouble("centerLng"),
+            rotationDeg = obj.optDouble("rotationDeg", 0.0),
+            straightLengthM = obj.optDouble("straightLengthM", PlaygroundTrackSpec.STANDARD_400M_STRAIGHT_M),
+            curveRadiusM = obj.optDouble("curveRadiusM", PlaygroundTrackSpec.STANDARD_400M_RADIUS_M),
+            startFraction = obj.optDouble("startFraction", 0.0)
+        ).sanitized()
+    }.getOrNull()
+}
+
+private fun PlaygroundTrackSpec.toRoutePoints(clockwise: Boolean = false): List<RoutePoint> =
+    PlaygroundTrackGeometry.generateTrackPoints(this, clockwise = clockwise)
+        .map { RoutePoint(it.lat, it.lng) }
+
+/**
+ * 打开操场跑道预设精调模式：
+ * - 若有上次保存的操场参数，直接恢复到上次对齐的位置并返回 true（供地图自动飞回该操场）；
+ * - 否则以当前地图中心生成一个标准 400m 跑道并返回 false。
+ */
+internal fun MainViewModel.openPlaygroundTrackEditor(
+    fallbackLat: Double,
+    fallbackLng: Double
+): Pair<PlaygroundTrackSpec, Boolean> {
+    val saved = _uiState.value.playgroundTrackSpec
+        ?: decodePlaygroundTrackSpec(settingsRepository.getLastPlaygroundTrackJson())
+    val restored = saved != null
+    val spec = (saved ?: PlaygroundTrackSpec.standard400m(fallbackLat, fallbackLng)).sanitized()
+    val points = spec.toRoutePoints(clockwise = false)
+    _uiState.update {
+        it.copy(
+            isEditingPlaygroundTrack = true,
+            playgroundFollowMapPan = true,
+            playgroundTrackSpec = spec,
+            routePoints = points,
+            routePlanStage = RoutePlanStage.SELECTING,
+            selectedCollectionRouteId = null,
+            useRealRoute = false,
+            routeHoldingAtFinish = false
+        )
+    }
+    return spec to restored
+}
+
+internal fun MainViewModel.transformPlaygroundTrack(
+    deltaLat: Double,
+    deltaLng: Double,
+    scaleFactor: Double,
+    deltaRotationDeg: Double
+) {
+    val current = _uiState.value.playgroundTrackSpec ?: return
+    var next = current.copy(
+        centerLat = current.centerLat + deltaLat,
+        centerLng = current.centerLng + deltaLng,
+        rotationDeg = current.rotationDeg + deltaRotationDeg
+    )
+    if (kotlin.math.abs(scaleFactor - 1.0) > 1e-4) {
+        next = PlaygroundTrackGeometry.scaleTrack(next, scaleFactor)
+    }
+    val sanitized = next.sanitized()
+    _uiState.update {
+        it.copy(
+            playgroundTrackSpec = sanitized,
+            routePoints = sanitized.toRoutePoints(clockwise = false)
+        )
+    }
+}
+
+internal fun MainViewModel.persistPlaygroundTrackSpec() {
+    val current = _uiState.value.playgroundTrackSpec ?: return
+    settingsRepository.setLastPlaygroundTrackJson(encodePlaygroundTrackSpec(current.sanitized()))
+}
+
+internal fun MainViewModel.placePlaygroundStartAt(lat: Double, lng: Double) {
+    val current = _uiState.value.playgroundTrackSpec ?: return
+    val frac = PlaygroundTrackGeometry.nearestStartFraction(
+        current,
+        CoordinateUtils.LatLng(lat, lng)
+    )
+    updatePlaygroundTrackSpec { it.copy(startFraction = frac) }
+}
+
+internal fun MainViewModel.updatePlaygroundTrackSpec(
+    transform: (PlaygroundTrackSpec) -> PlaygroundTrackSpec
+) {
+    val current = _uiState.value.playgroundTrackSpec ?: return
+    val updated = transform(current).sanitized()
+    settingsRepository.setLastPlaygroundTrackJson(encodePlaygroundTrackSpec(updated))
+    _uiState.update {
+        it.copy(
+            playgroundTrackSpec = updated,
+            routePoints = updated.toRoutePoints(clockwise = false)
+        )
+    }
+}
+
+internal fun MainViewModel.nudgePlaygroundTrack(eastM: Double, northM: Double) {
+    updatePlaygroundTrackSpec { PlaygroundTrackGeometry.offsetCenter(it, eastM, northM) }
+}
+
+internal fun MainViewModel.setPlaygroundFollowMapPan(follow: Boolean) {
+    _uiState.update { it.copy(playgroundFollowMapPan = follow) }
+}
+
+internal fun MainViewModel.onPlaygroundMapCameraMoved(lat: Double, lng: Double) {
+    // 移地图模式下地图自由平移/缩放，跑道固定在地理坐标上，不随镜头跳动
+}
+
+internal fun MainViewModel.onPlaygroundMapCameraFinished(lat: Double, lng: Double) {
+    // 移地图模式下由用户主动点「移到地图中心」或切回「调跑道」手势操作
+}
+
+internal fun MainViewModel.movePlaygroundTrackTo(lat: Double, lng: Double) {
+    updatePlaygroundTrackSpec { it.copy(centerLat = lat, centerLng = lng) }
+}
+
+internal fun MainViewModel.applyPlaygroundTrackPreset() {
+    val spec = _uiState.value.playgroundTrackSpec ?: return
+    val sanitized = spec.sanitized()
+    settingsRepository.setLastPlaygroundTrackJson(encodePlaygroundTrackSpec(sanitized))
+    val points = sanitized.toRoutePoints(clockwise = false)
+    _uiState.update { state ->
+        state.copy(
+            isEditingPlaygroundTrack = false,
+            playgroundTrackSpec = sanitized,
+            routePoints = points,
+            routePlanStage = RoutePlanStage.READY,
+            useRealRoute = false,
+            routeLapDistanceM = sanitized.lapDistanceM
+        )
+    }
+}
+
+internal fun MainViewModel.cancelPlaygroundTrackEditor() {
+    _uiState.update {
+        it.copy(
+            isEditingPlaygroundTrack = false,
+            routePoints = emptyList(),
+            routePlanStage = RoutePlanStage.IDLE
+        )
+    }
+}
+
+internal fun MainViewModel.setRouteClockwise(clockwise: Boolean) {
+    _uiState.update { it.copy(routeClockwise = clockwise) }
+}
+
+internal fun MainViewModel.setRouteStopMode(mode: RouteStopMode) {
+    _uiState.update {
+        it.copy(
+            routeStopMode = mode,
+            stopAtDestination = mode == RouteStopMode.SINGLE_PASS
+        )
+    }
+}
+
+internal fun MainViewModel.setRouteTargetLaps(laps: Double) {
+    val clamped = ((laps * 10.0).toInt() / 10.0).coerceIn(0.5, 200.0)
+    _uiState.update { it.copy(routeTargetLaps = clamped) }
+}
+
+internal fun MainViewModel.setRouteTargetDistanceM(distanceM: Double) {
+    val clamped = distanceM.coerceIn(100.0, 100_000.0)
+    _uiState.update { it.copy(routeTargetDistanceM = clamped) }
+}
 
 internal fun MainViewModel.enterRoutePlanning() {
     _uiState.update {
@@ -263,7 +451,12 @@ internal fun MainViewModel.setUseRealRoute(use: Boolean) {
 }
 
 internal fun MainViewModel.setStopAtDestination(stop: Boolean) {
-    _uiState.update { it.copy(stopAtDestination = stop) }
+    _uiState.update {
+        it.copy(
+            stopAtDestination = stop,
+            routeStopMode = if (stop) RouteStopMode.SINGLE_PASS else RouteStopMode.UNLIMITED
+        )
+    }
 }
 
 internal fun MainViewModel.setRouteLateralDeviation(enable: Boolean) {
@@ -468,24 +661,33 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
     // 3.0.80：新会话要重置步频过渡基准，否则会拿上一条路线的手动步频当起手值，第一次拖动就阶跃
     lastPushedCadence = -1
     val isLoop = _uiState.value.routeRunMode == RouteRunMode.LOOP
+    val orientedPoints = if (state.routeClockwise) pointsToRun.reversed() else pointsToRun
+    val basePath = RoutePath(orientedPoints.map { CoordinateUtils.LatLng(it.lat, it.lng) })
+    val lapLengthM = if (basePath.isValid) basePath.totalDistance else 0.0
+
+    // 计算目标停止距离（米）：无限循环=0；单程=由 stopAtDestination 控制；按圈数=圈数*单圈周长；按距离=设定米数
+    val effectiveStopAtDest = state.routeStopMode == RouteStopMode.SINGLE_PASS
+    val targetDistanceFromConfig = when (state.routeStopMode) {
+        RouteStopMode.UNLIMITED, RouteStopMode.SINGLE_PASS -> 0.0
+        RouteStopMode.BY_LAPS -> if (lapLengthM > 0.0) (lapLengthM * state.routeTargetLaps).coerceAtLeast(10.0) else 0.0
+        RouteStopMode.BY_DISTANCE -> state.routeTargetDistanceM.coerceAtLeast(10.0)
+    }
+
     // 无缝切入：自动模式下若固定点模拟正在进行且当前位置离路线起点较远，
     // 把当前位置拼为路线首点——位置从当前点平滑走到原路线起点再沿路线前进，
     // 目标 App 不会看到瞬移；手动模式已有"走回起点"逻辑（returning 分支），不拼。
+    // 注意：若当前已有闭合跑道且正在原地起跑（<=25m），不拼接接近段以保留严格闭环特性。
     val effectivePoints = if (isLoop && state.isSpoofingActive) {
-        val here = com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(
-            SpoofingState.latitude, SpoofingState.longitude
-        )
-        val origin = com.vincenthzr.locationspoofer.utils.CoordinateUtils.LatLng(
-            pointsToRun.first().lat, pointsToRun.first().lng
-        )
+        val here = CoordinateUtils.LatLng(SpoofingState.latitude, SpoofingState.longitude)
+        val origin = CoordinateUtils.LatLng(orientedPoints.first().lat, orientedPoints.first().lng)
         val gapM = com.vincenthzr.locationspoofer.utils.GeoMath.distance(here, origin)
-        if (gapM > SEAMLESS_APPROACH_MIN_M) {
-            listOf(RoutePoint(here.lat, here.lng)) + pointsToRun
+        if (gapM > SEAMLESS_APPROACH_MIN_M && !basePath.isClosedLoop) {
+            listOf(RoutePoint(here.lat, here.lng)) + orientedPoints
         } else {
-            pointsToRun
+            orientedPoints
         }
     } else {
-        pointsToRun
+        orientedPoints
     }
     val startPoint = effectivePoints.first()
     routeArrivedHandled = false
@@ -495,7 +697,12 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
             latitudeInput = String.format("%.6f", startPoint.lat),
             longitudeInput = String.format("%.6f", startPoint.lng),
             routePlanStage = RoutePlanStage.RUNNING,
-            routePoints = effectivePoints
+            routePoints = effectivePoints,
+            isEditingPlaygroundTrack = false,
+            routeHoldingAtFinish = false,
+            routeTraveledDistanceM = 0.0,
+            routeActiveTargetDistanceM = targetDistanceFromConfig,
+            routeLapDistanceM = lapLengthM
         )
     }
 
@@ -531,11 +738,12 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
                 _uiState.value.mockBluetooth,
                 _uiState.value.enableJitter,
                 speedMs = speed,
-                stopAtDestination = _uiState.value.stopAtDestination,
+                stopAtDestination = effectiveStopAtDest,
                 enableStepSimulation = _uiState.value.enableStepSimulation,
                 stepCadenceSpm = _uiState.value.stepCadenceSpm,
                 isAutoCadence = _uiState.value.isAutoCadence,
-                enableGlobalNativeSteps = _uiState.value.enableGlobalNativeSteps
+                enableGlobalNativeSteps = _uiState.value.enableGlobalNativeSteps,
+                routeTargetDistanceM = targetDistanceFromConfig
             )
         }.onFailure {
             android.util.Log.e("LocationSpoofer", "startSpoofing (route) failed", it)
@@ -552,13 +760,15 @@ private fun MainViewModel.startSimulationWithPoints(pointsToRun: List<RoutePoint
         locationRepository.patchConfig { json ->
             json.put("route_lateral_deviation", lateral)
             json.put("route_lateral_seed", lateralSeed)
+            json.put("route_target_distance_m", targetDistanceFromConfig)
         }
         // 手动模式同样加载路线，只是以暂停状态开始、由悬浮摇杆控制，点"开始"后沿路线前进
         motionController.onRouteStarted(
-            effectivePoints, preset, _uiState.value.stopAtDestination, now,
+            effectivePoints, preset, effectiveStopAtDest, now,
             startPaused = !isLoop,
             lateralDeviation = lateral,
-            lateralSeed = lateralSeed
+            lateralSeed = lateralSeed,
+            targetDistanceM = targetDistanceFromConfig
         )
         // 悬浮摇杆只在手动模式下出现；停止模拟后它会随 MotionController 结束会话自行关闭
         if (!isLoop) locationRepository.setFloatingJoystickVisible(context, true)
@@ -593,7 +803,11 @@ internal fun MainViewModel.stopRoutePlanning() {
                 isSpoofingActive = false,
                 routePlanStage = RoutePlanStage.IDLE,
                 routePoints = emptyList(),
-                routeRunMode = RouteRunMode.LOOP
+                routeRunMode = RouteRunMode.LOOP,
+                isEditingPlaygroundTrack = false,
+                routeHoldingAtFinish = false,
+                routeTraveledDistanceM = 0.0,
+                routeActiveTargetDistanceM = 0.0
             )
         }
     }
@@ -773,6 +987,15 @@ internal fun MainViewModel.observeMotionController() {
             if (!st.active) return@collect
             if (st.mode == MotionController.Mode.ROUTE || st.mode == MotionController.Mode.MANUAL) {
                 updatePosition(st.lat, st.lng, st.bearing)
+                if (st.mode == MotionController.Mode.ROUTE) {
+                    _uiState.update {
+                        it.copy(
+                            routeTraveledDistanceM = st.traveledDistanceM,
+                            routeActiveTargetDistanceM = st.targetDistanceM,
+                            routeLapDistanceM = st.lapDistanceM
+                        )
+                    }
+                }
             }
             // 无缝切回：路线到达终点（开了"到达后停下"）后自动归位为定点模拟，
             // 全程 active 不中断，目标 App 只看到"减速停在终点后静止"
@@ -821,7 +1044,8 @@ private fun MainViewModel.onRouteArrivedDestination(lat: Double, lng: Double, be
                 routePlanStage = RoutePlanStage.IDLE,
                 latitudeInput = String.format("%.6f", lat),
                 longitudeInput = String.format("%.6f", lng),
-                isSpoofingActive = true
+                isSpoofingActive = true,
+                routeHoldingAtFinish = true
             )
         }
         android.widget.Toast.makeText(

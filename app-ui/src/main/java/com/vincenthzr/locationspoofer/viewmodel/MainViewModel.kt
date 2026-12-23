@@ -92,6 +92,9 @@ class MainViewModel(
             bottomBarStyle = com.vincenthzr.locationspoofer.data.model.BottomBarStyle.fromName(
                 settingsRepository.getBottomBarStyle()
             ),
+            playgroundTrackSpec = decodePlaygroundTrackSpec(
+                settingsRepository.getLastPlaygroundTrackJson()
+            ),
             rootSolution = try {
                 RootSolution.valueOf(settingsRepository.getRootSolution())
             } catch (e: Exception) {

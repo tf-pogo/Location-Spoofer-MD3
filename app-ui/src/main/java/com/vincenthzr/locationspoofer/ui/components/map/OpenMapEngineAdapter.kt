@@ -151,6 +151,10 @@ class OpenMapControllerImpl(
     override val cameraTargetLat: Double? get() = runCatching { view.getCenterLat() }.getOrDefault(0.0)
     override val cameraTargetLng: Double? get() = runCatching { view.getCenterLng() }.getOrDefault(0.0)
 
+    override fun screenToLatLng(xPx: Float, yPx: Float): Pair<Double, Double>? = runCatching {
+        view.screenToLatLng(xPx, yPx)
+    }.getOrNull()
+
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
         cameraFinishListener = onFinish
     }
