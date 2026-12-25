@@ -307,9 +307,7 @@ fun LocationTab(
                 }
 
                 LocationControlPanel(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .excludeFromMapTouch("location_bottom_panel"),
+                    modifier = Modifier.align(Alignment.BottomCenter),
                     uiState = uiState,
                     isDark = isDark,
                     panelState = panelState,
@@ -406,9 +404,13 @@ fun LocationTab(
                             exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
                         ) {
                             Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(6.dp),
+                                shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    0.75.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                ),
+                                elevation = CardDefaults.cardElevation(0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 8.dp)

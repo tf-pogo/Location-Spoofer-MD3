@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
+import com.vincenthzr.locationspoofer.ui.components.map.excludeFromMapTouch
 import com.vincenthzr.locationspoofer.ui.screen.ActionButtons
 import com.vincenthzr.locationspoofer.ui.screen.CoordinateInputCard
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
@@ -121,7 +122,9 @@ fun LocationControlPanel(
             .offset { IntOffset(0, drawerOffsetYPx.roundToInt()) }
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .excludeFromMapTouch("location_bottom_panel"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
