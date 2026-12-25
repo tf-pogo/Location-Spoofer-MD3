@@ -118,29 +118,10 @@ fun SystemHookAppsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                        .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
-                        .border(
-                            width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
-                        )
-                        .noRippleClickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                com.vincenthzr.locationspoofer.ui.components.ExpressiveTonalBackButton(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.back)
+                )
 
                 Spacer(Modifier.width(14.dp))
 
@@ -298,14 +279,12 @@ fun SystemHookAppsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .border(
-                            width = 0.8.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(
-                                alpha = 0.05f
-                            ),
-                            shape = RoundedCornerShape(14.dp)
+                            width = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = CircleShape
                         )
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically

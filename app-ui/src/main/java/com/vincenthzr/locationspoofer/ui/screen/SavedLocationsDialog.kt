@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vincenthzr.locationspoofer.ui.components.ExpressiveDialogSurface
+import com.vincenthzr.locationspoofer.ui.components.ExpressiveIconBadge
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -31,18 +34,14 @@ fun SavedLocationsDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ExpressiveDialogSurface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .padding(vertical = 20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            contentPadding = PaddingValues(22.dp)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // 顶部标题栏
@@ -52,20 +51,14 @@ fun SavedLocationsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AccentBlue.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = AccentBlue,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        ExpressiveIconBadge(
+                            icon = Icons.Rounded.Star,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            size = 42.dp,
+                            iconSize = 21.dp,
+                            shape = CircleShape
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
@@ -145,20 +138,14 @@ fun SavedLocationsDialog(
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(AccentBlue.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Place,
-                                            contentDescription = null,
-                                            tint = AccentBlue,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
+                                    ExpressiveIconBadge(
+                                        icon = Icons.Rounded.Place,
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        size = 38.dp,
+                                        iconSize = 19.dp,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
 
                                     Spacer(Modifier.width(12.dp))
 
@@ -217,21 +204,21 @@ fun SavedLocationsDialog(
                     }
                 }
 
-                Button(
+                FilledTonalButton(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(48.dp)
                 ) {
                     Text(
                         stringResource(R.string.close),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

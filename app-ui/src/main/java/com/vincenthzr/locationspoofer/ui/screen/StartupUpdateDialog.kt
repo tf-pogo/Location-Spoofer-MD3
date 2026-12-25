@@ -35,10 +35,9 @@ fun StartupUpdateDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        MiuixCard(
+        com.vincenthzr.locationspoofer.ui.components.ExpressiveDialogSurface(
             modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 22.dp,
-            insideMargin = PaddingValues(22.dp)
+            contentPadding = PaddingValues(22.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -132,12 +131,12 @@ fun StartupUpdateDialog(
                     ) {
                         TextButton(
                             onClick = onDismiss,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = CircleShape
                         ) {
                             Text(
                                 stringResource(R.string.later),
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -146,9 +145,12 @@ fun StartupUpdateDialog(
                                 onDismiss()
                                 onNavigateToUpdate()
                             },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
                         ) {
                             Text(stringResource(R.string.go_to_update), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                         }

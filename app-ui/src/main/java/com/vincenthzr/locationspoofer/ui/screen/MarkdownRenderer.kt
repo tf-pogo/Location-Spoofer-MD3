@@ -300,7 +300,9 @@ private fun MarkdownTable(table: MarkdownBlock.Table) {
     }
 }
 
+@Composable
 fun parseInlineMarkdownString(text: String): androidx.compose.ui.text.AnnotatedString {
+    val accentColor = AccentBlue
     return buildAnnotatedString {
         var i = 0
         while (i < text.length) {
@@ -371,7 +373,7 @@ fun parseInlineMarkdownString(text: String): androidx.compose.ui.text.AnnotatedS
                         withStyle(
                             SpanStyle(
                                 fontFamily = FontFamily.Monospace,
-                                color = AccentBlue
+                                color = accentColor
                             )
                         ) {
                             append(text.substring(i + 1, end))
@@ -390,7 +392,7 @@ fun parseInlineMarkdownString(text: String): androidx.compose.ui.text.AnnotatedS
                             val linkUrl = text.substring(closeBracket + 2, closeParen)
                             withStyle(
                                 SpanStyle(
-                                    color = AccentBlue,
+                                    color = accentColor,
                                     textDecoration = TextDecoration.Underline
                                 )
                             ) {

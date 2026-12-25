@@ -74,9 +74,10 @@ fun EditCellDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            border = androidx.compose.foundation.BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
                 // 顶部标题
@@ -394,11 +395,7 @@ fun EditCellDialog(
                             )
                             Switch(
                                 checked = isRegistered,
-                                onCheckedChange = { isRegistered = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentOrange
-                                )
+                                onCheckedChange = { isRegistered = it }
                             )
                         }
 
@@ -418,11 +415,7 @@ fun EditCellDialog(
                             )
                             Switch(
                                 checked = isDesignated,
-                                onCheckedChange = { isDesignated = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                onCheckedChange = { isDesignated = it }
                             )
                         }
                     }

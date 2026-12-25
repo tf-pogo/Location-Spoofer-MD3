@@ -137,8 +137,7 @@ fun HookStatusScreen(
                         Spacer(Modifier.width(8.dp))
                         Switch(
                             checked = debugDump,
-                            onCheckedChange = onDebugDumpChange,
-                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentBlue)
+                            onCheckedChange = onDebugDumpChange
                         )
                     }
                 }

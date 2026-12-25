@@ -226,7 +226,7 @@ fun CoordinateSelectionDialog(
                                         Icon(
                                             Icons.Rounded.Check,
                                             contentDescription = null,
-                                            tint = Color.White,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(13.dp)
                                         )
                                     }
@@ -242,31 +242,27 @@ fun CoordinateSelectionDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        shape = CircleShape,
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                    alpha = 0.05f
-                                )
-                            )
-                            .noRippleClickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = stringResource(R.string.cancel),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
                     Button(
                         onClick = { onSelect(selectedOption) },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier
                             .weight(1.3f)
                             .height(44.dp)

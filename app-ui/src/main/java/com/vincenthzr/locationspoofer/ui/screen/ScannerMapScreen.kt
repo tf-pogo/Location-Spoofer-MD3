@@ -122,45 +122,29 @@ fun ScannerMapScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 独立立体圆形返回按钮（替换原先的 x 图标）
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .background(if (isDark) Color(0xFF22272E) else Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = CircleShape
-                    )
-                    .noRippleClickable(onClick = onClose),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+            // 纯 MD3 圆形 tonal 返回按钮
+            com.vincenthzr.locationspoofer.ui.components.ExpressiveTonalBackButton(
+                onClick = onClose,
+                contentDescription = stringResource(R.string.back)
+            )
 
-            // 状态指示胶囊
-            Box(
-                modifier = Modifier
-                    .height(44.dp)
-                    .shadow(elevation = 6.dp, shape = RoundedCornerShape(22.dp), clip = false)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (isDark) Color(0xFF22272E) else Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = RoundedCornerShape(22.dp)
-                    )
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
+            // 状态指示胶囊（纯 MD3 tonal 无阴影）
+            Surface(
+                modifier = Modifier.height(42.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 0.dp,
+                tonalElevation = 2.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(9.dp)
@@ -246,27 +230,27 @@ fun ScannerMapScreen(
                 .align(Alignment.CenterEnd)
                 .padding(end = 16.dp)
         ) {
-            // 图层切换按钮
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .background(if (isDark) Color(0xFF22272E) else Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
-                        shape = CircleShape
-                    )
-                    .noRippleClickable { showMapTypeDialog = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Layers,
-                    contentDescription = stringResource(R.string.map_layers),
-                    tint = AccentGreen,
-                    modifier = Modifier.size(20.dp)
+            // 图层切换按钮（纯 MD3 tonal 无阴影）
+            Surface(
+                onClick = { showMapTypeDialog = true },
+                modifier = Modifier.size(44.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shadowElevation = 0.dp,
+                tonalElevation = 2.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                 )
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Layers,
+                        contentDescription = stringResource(R.string.map_layers),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 

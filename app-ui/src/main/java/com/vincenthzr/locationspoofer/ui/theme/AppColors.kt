@@ -27,8 +27,9 @@ val DividerColorLight = Color(0xFFC3C7CF)
 val TextPrimaryLight = Color(0xFF191C20)
 val TextSecondaryLight = Color(0xFF43474E)
 
-// 语义强调色（与 Material 3 Expressive 动态色板协同使用）
-val AccentBlue = Color(0xFF388BFD)
+// 语义强调色（全面接入 Material 3 Expressive 动态取色）
+val AccentBlue: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
 val AccentBlueContainerLight = Color(0xFFE8F1FF)
 val AccentBlueContainerDark = Color(0xFF143058)
 val AccentGreen = Color(0xFF2EA043)

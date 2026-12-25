@@ -77,13 +77,14 @@ fun RouteConfigDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .padding(vertical = 20.dp)
                 .imePadding(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -396,11 +397,7 @@ fun RouteConfigDialog(
                                 }
                                 Switch(
                                     checked = uiState.enableStepSimulation,
-                                    onCheckedChange = onEnableStepSimulationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = AccentBlue
-                                    )
+                                    onCheckedChange = onEnableStepSimulationChange
                                 )
                             }
 
@@ -434,11 +431,7 @@ fun RouteConfigDialog(
                                             Spacer(Modifier.width(8.dp))
                                             Switch(
                                                 checked = uiState.enableGlobalNativeSteps,
-                                                onCheckedChange = onEnableGlobalNativeStepsChange,
-                                                colors = SwitchDefaults.colors(
-                                                    checkedThumbColor = Color.White,
-                                                    checkedTrackColor = AccentBlue
-                                                )
+                                                onCheckedChange = onEnableGlobalNativeStepsChange
                                             )
                                         }
                                         if (!uiState.enableGlobalNativeSteps) {
@@ -677,11 +670,7 @@ fun RouteConfigDialog(
                                     Spacer(Modifier.width(8.dp))
                                     Switch(
                                         checked = uiState.stepGrowWhenStill,
-                                        onCheckedChange = onStepGrowWhenStillChange,
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = Color.White,
-                                            checkedTrackColor = AccentBlue
-                                        )
+                                        onCheckedChange = onStepGrowWhenStillChange
                                     )
                                 }
                             }
@@ -948,11 +937,7 @@ fun RouteConfigDialog(
                             }
                             Switch(
                                 checked = uiState.routeLateralDeviation,
-                                onCheckedChange = onRouteLateralDeviationChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                onCheckedChange = onRouteLateralDeviationChange
                             )
                         }
                     }
@@ -992,11 +977,7 @@ fun RouteConfigDialog(
                             }
                             Switch(
                                 checked = uiState.useRealRoute,
-                                onCheckedChange = onUseRealRouteChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = AccentBlue
-                                )
+                                onCheckedChange = onUseRealRouteChange
                             )
                         }
                     }
@@ -1052,11 +1033,14 @@ fun RouteConfigDialog(
 
                 Button(
                     onClick = onStartRoute,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
                 ) {
                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
@@ -1181,11 +1165,7 @@ private fun RouteEnvToggleRow(
             }
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = AccentBlue
-                )
+                onCheckedChange = onCheckedChange
             )
         }
     }

@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -88,8 +91,8 @@ fun expressiveSegmentedShape(
 @Composable
 fun ExpressiveIconBadge(
     icon: ImageVector,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     size: Dp = 40.dp,
     iconSize: Dp = 20.dp,
     shape: Shape = RoundedCornerShape(14.dp),
@@ -135,5 +138,67 @@ fun ExpressiveStatusPill(
             color = contentColor,
             maxLines = 1
         )
+    }
+}
+
+/**
+ * 纯 MD3 Expressive 无阴影弹窗容器（28.dp 大圆角 + surfaceContainerHigh 色调 + 细描边）。
+ */
+@Composable
+fun ExpressiveDialogSurface(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(22.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(28.dp),
+        color = scheme.surfaceContainerHigh,
+        contentColor = scheme.onSurface,
+        shadowElevation = 0.dp,
+        tonalElevation = 4.dp,
+        border = BorderStroke(
+            width = 0.75.dp,
+            color = scheme.outlineVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
+}
+
+/**
+ * 二级页面统一的悬浮圆形返回按钮（纯 MD3 tonal 样式，无外部投影）。
+ */
+@Composable
+fun ExpressiveTonalBackButton(
+    onClick: () -> Unit,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(42.dp),
+        shape = CircleShape,
+        color = scheme.secondaryContainer,
+        contentColor = scheme.onSecondaryContainer,
+        shadowElevation = 0.dp,
+        tonalElevation = 2.dp,
+        border = BorderStroke(
+            width = 0.75.dp,
+            color = scheme.outlineVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }

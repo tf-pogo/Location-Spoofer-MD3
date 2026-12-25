@@ -121,30 +121,11 @@ fun ManageDataScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 独立立体圆形返回按键
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                        .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
-                        .border(
-                            width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
-                            ),
-                            shape = CircleShape
-                        )
-                        .noRippleClickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = if (isDark) Color.White else Color(0xFF1A1D20),
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                // 纯 MD3 圆形 tonal 返回按键
+                com.vincenthzr.locationspoofer.ui.components.ExpressiveTonalBackButton(
+                    onClick = onClose,
+                    contentDescription = stringResource(R.string.back)
+                )
 
                 Spacer(Modifier.width(14.dp))
 
@@ -510,18 +491,14 @@ fun ManageDataScreen(
             onDismissRequest = { itemToDelete = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Card(
+            com.vincenthzr.locationspoofer.ui.components.ExpressiveDialogSurface(
                 modifier = Modifier
                     .fillMaxWidth(0.88f)
                     .wrapContentHeight(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                contentPadding = PaddingValues(22.dp)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(22.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
@@ -532,13 +509,13 @@ fun ManageDataScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(13.dp))
-                                .background(Color(0xFFE53935).copy(alpha = 0.12f)),
+                                .background(MaterialTheme.colorScheme.errorContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Rounded.DeleteOutline,
                                 contentDescription = null,
-                                tint = Color(0xFFE53935),
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -553,7 +530,7 @@ fun ManageDataScreen(
                     Text(
                         text = stringResource(R.string.delete_data_confirm_format, displayName),
                         fontSize = 13.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 20.sp
                     )
 
@@ -562,24 +539,17 @@ fun ManageDataScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        FilledTonalButton(
+                            onClick = { itemToDelete = null },
+                            shape = CircleShape,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(
-                                        alpha = 0.05f
-                                    )
-                                )
-                                .noRippleClickable { itemToDelete = null },
-                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = stringResource(R.string.cancel),
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
@@ -588,8 +558,11 @@ fun ManageDataScreen(
                                 manageDataViewModel.deleteManageDataSingle(targetItem.location.id)
                                 itemToDelete = null
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ),
+                            shape = CircleShape,
                             modifier = Modifier
                                 .weight(1.2f)
                                 .height(42.dp)
