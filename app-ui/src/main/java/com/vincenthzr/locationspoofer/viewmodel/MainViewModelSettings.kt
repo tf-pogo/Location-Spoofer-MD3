@@ -461,8 +461,16 @@ internal fun MainViewModel.cellSignalDbm(cell: org.json.JSONObject, index: Int):
 @android.annotation.SuppressLint("MissingPermission")
 
 internal fun MainViewModel.setAmapApiKey(key: String) {
-    settingsRepository.setAmapApiKey(key)
-    _uiState.update { it.copy(amapApiKey = key) }
+    val trimmed = key.trim()
+    settingsRepository.setAmapApiKey(trimmed)
+    _uiState.update { it.copy(amapApiKey = trimmed) }
+    if (trimmed.isNotEmpty()) {
+        runCatching {
+            com.amap.api.maps.MapsInitializer.setApiKey(trimmed)
+            com.amap.api.location.AMapLocationClient.setApiKey(trimmed)
+            com.amap.api.services.core.ServiceSettings.getInstance().setApiKey(trimmed)
+        }
+    }
 }
 
 internal fun MainViewModel.setBaiduApiKey(key: String) {

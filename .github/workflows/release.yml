@@ -120,20 +120,24 @@ jobs:
             "ndk;28.2.13676358" \
             "cmake;3.31.6"
 
-      - name: Prepare release keystore (when build_type=release)
-        if: steps.meta.outputs.build_type == 'release'
+      - name: Prepare signing keystore (fixed keystore when secrets configured)
         env:
+          BUILD_TYPE: ${{ steps.meta.outputs.build_type }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/keystore.jks"
+            echo "OK: Fixed signing keystore prepared at $RUNNER_TEMP/keystore.jks"
+          elif [ "$BUILD_TYPE" = "release" ]; then
             echo "ERROR: build_type=release requires secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD." >&2
             exit 1
+          else
+            echo "INFO: No fixed keystore secrets configured; falling back to runner debug keystore."
           fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
 
       - name: Build Global arm64-v8a APK
         env:

@@ -38,7 +38,7 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
         AMapLocationClient.updatePrivacyShow(this, true, true)
         AMapLocationClient.updatePrivacyAgree(this, true)
 
-        val customApiKey = prefs.getString("amap_api_key", "")
+        val customApiKey = prefs.getString("amap_api_key", "")?.trim()
         if (!customApiKey.isNullOrEmpty()) {
             MapsInitializer.setApiKey(customApiKey)
             AMapLocationClient.setApiKey(customApiKey)

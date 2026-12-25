@@ -283,6 +283,13 @@ fun performPoiSearch(
         }
     } else {
         try {
+            val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+            val savedAmapKey = prefs.getString("amap_api_key", "")?.trim().orEmpty()
+            if (savedAmapKey.isNotEmpty()) {
+                com.amap.api.services.core.ServiceSettings.updatePrivacyShow(context, true, true)
+                com.amap.api.services.core.ServiceSettings.updatePrivacyAgree(context, true)
+                com.amap.api.services.core.ServiceSettings.getInstance().setApiKey(savedAmapKey)
+            }
             val query = PoiSearch.Query(keyword, "", "")
             query.pageSize = 10
             query.pageNum = 0
